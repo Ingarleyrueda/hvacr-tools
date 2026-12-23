@@ -1,0 +1,9 @@
+{% if comparison %}
+<section class="panel section-block">
+  <div class="section-heading"><div><h2>Evolución empresarial</h2><p class="muted">{{ first_metric.month|date:"F Y" }} vs. {{ latest_metric.month|date:"F Y" }} · Datos registrados, no proyecciones.</p></div></div>
+  <div class="table-scroll"><table><thead><tr><th>Indicador</th><th>Inicial</th><th>Último</th><th>Cambio</th></tr></thead><tbody>
+  {% for row in comparison %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.first|floatformat:1 }}</td><td>{{ row.latest|floatformat:1 }}</td><td>{{ row.delta|floatformat:1 }} {{ row.unit }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="small muted">Ticket promedio estimado = facturación / servicios realizados. La variación de delegación se expresa en puntos porcentuales.</p>
+</section>
+{% endif %}

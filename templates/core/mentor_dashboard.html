@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Panel del mentor · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">Acceso del mentor</p><h1>Mis estudiantes</h1><p class="muted">Consulta los resultados registrados, compromisos y avances de cada empresa.</p></div><span class="badge">{{ page.paginator.count }} estudiantes</span></header>
+<section class="panel">
+<form method="get" class="search-form"><label for="student-search">Buscar estudiante o empresa</label><input type="search" name="q" id="student-search" value="{{ query }}" placeholder="Nombre, correo o empresa"><button type="submit" class="btn dark">Buscar</button></form>
+<div class="table-scroll"><table><thead><tr><th>Estudiante</th><th>Termómetro</th><th>Plan de 90 días</th><th>Facturación reciente</th><th>Compromisos vencidos</th><th></th></tr></thead><tbody>
+{% for row in rows %}
+<tr><td><strong>{{ row.student.get_full_name|default:row.student.username }}</strong><br><span class="small muted">{{ row.student.profile.business_name|default:"Sin empresa registrada" }}</span></td><td>{% if row.assessment %}{{ row.assessment.average }}/10{% else %}—{% endif %}</td><td>{% if row.plan %}<progress max="100" value="{{ row.plan.progress }}" aria-label="Progreso"></progress>{{ row.plan.progress }}% · Semana {{ row.plan.current_week }}{% else %}No iniciado{% endif %}</td><td>{% if row.metrics %}$ {{ row.metrics.revenue|floatformat:2 }}<br><small>{{ row.metrics.month|date:"m/Y" }}</small>{% else %}—{% endif %}</td><td>{{ row.overdue_count }}</td><td><a href="{% url 'mentor_student' row.student.pk %}">Ver estudiante →</a></td></tr>
+{% empty %}<tr><td colspan="6">No se encontraron estudiantes.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="actions pagination">{% if page.has_previous %}<a href="?q={{ query|urlencode }}&page={{ page.previous_page_number }}">← Anterior</a>{% endif %}<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?q={{ query|urlencode }}&page={{ page.next_page_number }}">Siguiente →</a>{% endif %}</div>
+</section>
+{% endblock %}

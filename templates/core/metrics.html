@@ -8,6 +8,7 @@
     <button class="btn dark" type="submit">Guardar indicadores</button>
   </form>
 </section>
+{% include "core/_comparison.html" %}
 <section class="section-block"><h2>Historial mensual</h2>
   {% if history %}<div class="grid">{% for item in history %}<article class="card"><h3>{{ item.month|date:"F Y" }}</h3><p>Facturación: $ {{ item.revenue|floatformat:2 }}</p><p>Utilidad: $ {{ item.net_profit|floatformat:2 }}</p><p>{{ item.field_hours }} h semanales en campo · {{ item.jobs_delegated }} de {{ item.jobs_total }} servicios delegados</p></article>{% endfor %}</div>{% else %}<p class="muted">Todavía no hay indicadores guardados.</p>{% endif %}
 </section>

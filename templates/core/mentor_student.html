@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Seguimiento del estudiante · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'mentor_dashboard' %}">← Mis estudiantes</a><h1>{{ student.get_full_name|default:student.username }}</h1><p class="muted">{{ student.profile.business_name|default:"Sin empresa registrada" }}</p></div></header>
+<div class="metric-grid section-block">
+<article class="card"><p>Termómetro reciente</p><strong class="metric">{% if assessments %}{{ assessments.0.average }}/10{% else %}—{% endif %}</strong></article>
+<article class="card"><p>Facturación reciente</p><strong class="metric">{% if latest_metric %}$ {{ latest_metric.revenue|floatformat:2 }}{% else %}—{% endif %}</strong></article>
+<article class="card"><p>Utilidad estimada</p><strong class="metric">{% if latest_metric %}$ {{ latest_metric.net_profit|floatformat:2 }}{% else %}—{% endif %}</strong></article>
+<article class="card"><p>Plan completado</p><strong class="metric">{% if plan %}{{ plan.progress }}%{% else %}—{% endif %}</strong></article>
+</div>
+{% include 'core/_comparison.html' %}
+<section class="panel"><h2>Historial de diagnósticos</h2>{% for assessment in assessments %}<p><strong>{{ assessment.created_at|date:"d/m/Y" }} · {{ assessment.average }}/10</strong> — {{ assessment.status }} · Prioridades: {% for score,label in assessment.priorities %}{{ label }} ({{ score }}) {% endfor %}</p>{% empty %}<p>Sin diagnósticos registrados.</p>{% endfor %}</section>
+{% if plan %}
+<section class="panel"><h2>{{ plan.goal }}</h2><p>Semana {{ plan.current_week }} de 13 · {{ completed_count }} de {{ task_count }} completos · {{ overdue_count }} vencidos</p><progress max="100" value="{{ plan.progress }}" aria-label="Avance del plan"></progress></section>
+<div class="business-layout">
+<section><h2>Compromisos semanales</h2>{% include 'core/_plan_weeks.html' with mentor_view=True %}</section>
+<aside>
+<section class="panel"><h2>Asignar compromiso</h2><form method="post">{% csrf_token %}{{ task_form.as_p }}<button class="btn dark" name="action" value="assign">Asignar</button></form></section>
+<section class="panel"><h2>Enviar retroalimentación</h2><form method="post">{% csrf_token %}{{ feedback_form.as_p }}<button class="btn dark" name="action" value="feedback">Enviar al estudiante</button></form></section>
+{% include 'core/_feedback.html' %}
+</aside>
+</div>
+{% else %}<section class="panel"><h2>Plan sin iniciar</h2><p>El estudiante debe iniciar su plan de 90 días antes de recibir compromisos y retroalimentación.</p></section>{% endif %}
+{% endblock %}

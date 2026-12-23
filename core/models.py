@@ -95,3 +95,68 @@ class MonthlyBusinessMetrics(models.Model):
     @property
     def delegation_rate(self):
         return round(self.jobs_delegated * 100 / self.jobs_total, 1) if self.jobs_total else None
+
+    @property
+    def average_ticket(self):
+        return (self.revenue / self.jobs_total).quantize(CENT, rounding=ROUND_HALF_UP) if self.jobs_total else None
+
+
+class MentorshipPlan(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mentorship_plan")
+    start_date = models.DateField()
+    goal = models.CharField("Meta principal para los próximos 90 días", max_length=300)
+    baseline = models.ForeignKey(BusinessAssessment, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def end_date(self):
+        from datetime import timedelta
+        return self.start_date + timedelta(days=89)
+
+    @property
+    def current_week(self):
+        from django.utils import timezone
+        return max(1, min(13, (timezone.localdate() - self.start_date).days // 7 + 1))
+
+    @property
+    def progress(self):
+        total = self.tasks.count()
+        return round(100 * self.tasks.filter(completed_at__isnull=False).count() / total) if total else 0
+
+
+class MentorshipTask(models.Model):
+    class Source(models.TextChoices):
+        ROADMAP = "roadmap", "Plan sugerido"
+        STUDENT = "student", "Compromiso propio"
+        MENTOR = "mentor", "Asignado por mentor"
+
+    plan = models.ForeignKey(MentorshipPlan, on_delete=models.CASCADE, related_name="tasks")
+    title = models.CharField("Compromiso", max_length=180)
+    description = models.TextField("Resultado esperado / evidencia", max_length=700, blank=True)
+    week = models.PositiveSmallIntegerField("Semana", validators=[MinValueValidator(1), MaxValueValidator(13)])
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.STUDENT)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["week", "pk"]
+
+    @property
+    def due_date(self):
+        from datetime import timedelta
+        return self.plan.start_date + timedelta(days=min(self.week * 7 - 1, 89))
+
+    @property
+    def overdue(self):
+        from django.utils import timezone
+        return self.completed_at is None and self.due_date < timezone.localdate()
+
+
+class MentorFeedback(models.Model):
+    plan = models.ForeignKey(MentorshipPlan, on_delete=models.CASCADE, related_name="feedback")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    message = models.TextField("Retroalimentación para el estudiante", max_length=1500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

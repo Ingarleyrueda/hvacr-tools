@@ -1,0 +1,18 @@
+<div class="week-list">
+{% for week in weeks %}
+<details class="panel week-panel" {% if week.number == plan.current_week %}open{% endif %}>
+  <summary><span><strong>Semana {{ week.number }}</strong>{% if week.number == plan.current_week %} <span class="badge">Actual</span>{% endif %}</span><span class="muted">{{ week.done }}/{{ week.total }} completados</span></summary>
+  {% for task in week.tasks %}
+  <article class="commitment">
+    <div class="commitment-copy">
+      <div class="actions"><span class="badge {% if task.overdue %}danger{% elif not task.completed_at %}warn{% endif %}">{% if task.completed_at %}Completado{% elif task.overdue %}Vencido{% else %}Pendiente{% endif %}</span><span class="small muted">{{ task.get_source_display }} · Vence {{ task.due_date|date:"d/m/Y" }}</span></div>
+      <h3>{{ task.title }}</h3><p>{{ task.description|linebreaksbr }}</p>
+    </div>
+    {% if not mentor_view %}<form method="post" action="{% url 'update_commitment' task.pk %}">{% csrf_token %}
+      <button class="btn small {% if task.completed_at %}outline{% else %}dark{% endif %}" name="state" value="{% if task.completed_at %}reopen{% else %}complete{% endif %}">{% if task.completed_at %}Reabrir{% else %}Completar{% endif %}</button>
+    </form>{% endif %}
+  </article>
+  {% empty %}<p class="muted">No hay compromisos esta semana.</p>{% endfor %}
+</details>
+{% endfor %}
+</div>

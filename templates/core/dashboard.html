@@ -6,6 +6,10 @@
   <div><p class="eyebrow">FUERA DE LA VAN</p><h1>Mi empresa</h1><p class="muted">{{ profile.business_name|default:user.username }} · {{ profile.get_user_type_display }}</p></div>
   {% if has_access %}<span class="badge">Acceso habilitado</span>{% else %}<span class="badge warn">Sin suscripción activa</span>{% endif %}
 </header>
+<section class="panel plan-summary">
+  <div class="section-heading"><div><p class="eyebrow">Ruta de transformación</p><h2>Mi plan de 90 días</h2></div><a class="btn dark" href="{% url 'mentorship_plan' %}">{% if mentorship_plan %}Continuar mi plan{% else %}Iniciar mi plan{% endif %}</a></div>
+  {% if mentorship_plan %}<p>{{ mentorship_plan.goal }} · Semana {{ mentorship_plan.current_week }} de 13</p><progress max="100" value="{{ mentorship_plan.progress }}" aria-label="Avance del plan"></progress><p>{{ mentorship_plan.progress }}% completado</p>{% else %}<p>Convierte el diagnóstico empresarial en una ruta semanal con objetivos y compromisos medibles.</p>{% endif %}
+</section>
 <section class="section-block">
   <div class="section-heading"><div><h2>Indicadores empresariales</h2><p class="muted">{% if metrics %}{{ metrics.month|date:"F Y" }} · Datos registrados por ti{% else %}Registra tus datos para comenzar a medir tu empresa.{% endif %}</p></div><a class="btn dark" href="{% url 'metrics' %}">Registrar indicadores</a></div>
   <div class="metric-grid">
@@ -13,8 +17,10 @@
     <article class="card"><p>Utilidad neta estimada</p><strong class="metric">{% if metrics %}$ {{ metrics.net_profit|floatformat:2 }}{% else %}—{% endif %}</strong><p class="small">{% if metrics and metrics.net_margin != None %}{{ metrics.net_margin }}% de margen{% endif %}</p></article>
     <article class="card"><p>Horas semanales en campo</p><strong class="metric">{% if metrics %}{{ metrics.field_hours }} h{% else %}—{% endif %}</strong></article>
     <article class="card"><p>Servicios delegados</p><strong class="metric">{% if metrics and metrics.delegation_rate != None %}{{ metrics.delegation_rate }}%{% else %}—{% endif %}</strong></article>
+    <article class="card"><p>Ticket promedio estimado</p><strong class="metric">{% if metrics and metrics.average_ticket != None %}$ {{ metrics.average_ticket|floatformat:2 }}{% else %}—{% endif %}</strong></article>
   </div>
 </section>
+{% include "core/_comparison.html" %}
 <div class="two-col section-block">
   <section class="panel">
     <h2>Termómetro Empresarial</h2>

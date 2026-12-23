@@ -50,3 +50,27 @@ class MetricsForm(forms.ModelForm):
         if cleaned.get("jobs_delegated", 0) > cleaned.get("jobs_total", 0):
             self.add_error("jobs_delegated", "No puede superar los servicios realizados.")
         return cleaned
+
+
+from .models import MentorshipPlan, MentorshipTask, MentorFeedback
+
+
+class MentorshipPlanForm(forms.ModelForm):
+    class Meta:
+        model = MentorshipPlan
+        fields = ["goal"]
+        widgets = {"goal": forms.Textarea(attrs={"rows": 3, "placeholder": "Ej. Recuperar 10 horas semanales y mejorar el margen."})}
+
+
+class MentorshipTaskForm(forms.ModelForm):
+    class Meta:
+        model = MentorshipTask
+        fields = ["title", "description", "week"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+
+
+class MentorFeedbackForm(forms.ModelForm):
+    class Meta:
+        model = MentorFeedback
+        fields = ["message"]
+        widgets = {"message": forms.Textarea(attrs={"rows": 4})}
