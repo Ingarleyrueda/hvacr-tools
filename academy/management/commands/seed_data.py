@@ -1,0 +1,48 @@
+from decimal import Decimal
+
+from django.core.management.base import BaseCommand
+
+from academy.models import Lesson, Mundo
+from billing.models import Plan
+
+
+MUNDOS = [
+    ("termostato", "Mundo 1 — Termostato", "El punto de partida: configuración, control y lecturas del termostato.", 1),
+    ("maquina-cierres", "Mundo 2 — Máquina de Cierres", "El equipo, su diagnóstico y el trabajo de cierre.", 2),
+    ("iman-clientes", "Mundo 3 — Imán de Clientes", "Atraer y convertir clientes con contenido técnico.", 3),
+    ("sistemas-tecnicos", "Mundo 4 — Sistemas Técnicos", "Sistemas de HVACR, cálculos y mantenimiento.", 4),
+    ("dinero-rentabilidad", "Mundo 5 — Dinero y Rentabilidad", "Precios, costos y rentabilidad del trabajo técnico.", 5),
+    ("equipo-delegacion", "Mundo 6 — Equipo y Delegación", "Armar un equipo y delegar sin perder calidad.", 6),
+]
+
+
+class Command(BaseCommand):
+    help = "Semillas iniciales: 6 mundos, planes y una lección de bienvenida por mundo."
+
+    def handle(self, *args, **options):
+        for slug, name, description, order in MUNDOS:
+            mundo, created = Mundo.objects.get_or_create(
+                slug=slug,
+                defaults={"name": name, "description": description, "order": order},
+            )
+            if created:
+                Lesson.objects.create(
+                    mundo=mundo,
+                    title="Bienvenida",
+                    order=1,
+                    content="Contenido pendiente de cargar.",
+                )
+
+        Plan.objects.update_or_create(
+            code="mensual",
+            defaults={
+                "name": "Acceso mensual",
+                "interval": Plan.Interval.MONTHLY,
+                "price_usd": Decimal("27.00"),
+                "credits": 0,
+                "description": "Acceso a las herramientas y a la academia.",
+                "active": True,
+            },
+        )
+
+        self.stdout.write(self.style.SUCCESS("Datos iniciales creados."))

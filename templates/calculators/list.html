@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Calculadoras · HVACR Tools{% endblock %}
+{% block content %}
+<h1>Calculadoras y guías</h1>
+<p class="muted">Herramientas de apoyo para estimar y ordenar trabajo. Los cálculos no reemplazan el diseño, el código aplicable ni las tablas del fabricante.</p>
+<div class="grid">
+  {% for calc in calculators %}
+    <div class="card">
+      <h3>{{ calc.name }}</h3>
+      <p>{{ calc.short }}</p>
+      <a class="btn small dark" href="{% url 'calculators:run' calc.slug %}">Abrir →</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HVACR Tools{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <header class="nav">
+    <div class="container">
+      <a class="brand" href="{% url 'home' %}">HVACR<span>Tools</span></a>
+      <nav>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}">Panel</a>
+          <a href="{% url 'calculators:list' %}">Calculadoras</a>
+          <a href="{% url 'diagnosis:new' %}">Diagnóstico</a>
+          <a href="{% url 'parts:search' %}">Partes</a>
+          <a href="{% url 'academy:list' %}">Academia</a>
+          <form action="{% url 'logout' %}" method="post" style="margin:0">
+            {% csrf_token %}<button class="btn small secondary" type="submit">Salir</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Entrar</a>
+          <a class="btn small" href="{% url 'signup' %}">Crear cuenta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="note">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="container">
+    <span>HVACR Tools · Prototipo para mentorías HVACR. Las herramientas de cálculo y diagnóstico son apoyo y no reemplazan un cálculo o servicio profesional.</span>
+  </footer>
+</body>
+</html>

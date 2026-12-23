@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Búsqueda de piezas · HVACR Tools{% endblock %}
+{% block content %}
+<h1>Búsqueda de piezas</h1>
+<p class="muted">Buscá en el catálogo cargado. Si no aparece la pieza, podés consultar al distribuidor por el número de parte.</p>
+<form method="get" class="panel" style="display:flex;gap:0.75rem;flex-wrap:wrap">
+  <input type="search" name="q" value="{{ query }}" placeholder="Número de pieza, descripción o modelo" style="flex:1;min-width:240px">
+  <button class="btn" type="submit">Buscar</button>
+</form>
+
+{% if query %}
+  <p class="muted">{{ parts|length }} resultado(s) para “{{ query }}”.</p>
+{% endif %}
+
+{% if parts %}
+  <table>
+    <thead><tr><th>Pieza</th><th>Descripción</th><th>Modelo</th><th>Categoría</th><th></th></tr></thead>
+    <tbody>
+      {% for part in parts %}
+        <tr>
+          <td>{{ part.part_number }}</td>
+          <td>{{ part.description }}</td>
+          <td>{{ part.equipment_model.brand.name }} {{ part.equipment_model.name }}</td>
+          <td>{{ part.category|default:"—" }}</td>
+          <td>{% if part.supplier_url %}<a href="{{ part.supplier_url }}" target="_blank" rel="noopener">Distribuidor</a>{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% elif query %}
+  <p class="muted">No se encontraron piezas. Probá con otro número o término.</p>
+{% else %}
+  <p class="muted">El catálogo está vacío. Cargá piezas desde el panel de administración.</p>
+{% endif %}
+{% endblock %}

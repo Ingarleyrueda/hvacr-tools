@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Academia · HVACR Tools{% endblock %}
+{% block content %}
+<h1>Academia · Técnico a Empresario</h1>
+<p class="muted">Seis mundos para pasar del diagnóstico técnico al negocio.</p>
+<div class="grid">
+  {% for mundo in mundos %}
+    <div class="card">
+      <div class="tiny muted">Mundo {{ mundo.order }}</div>
+      <h3>{{ mundo.name }}</h3>
+      <p>{{ mundo.description }}</p>
+      <a class="btn small dark" href="{% url 'academy:detail' mundo.slug %}">Abrir →</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

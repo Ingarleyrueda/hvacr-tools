@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load calc_extras %}
+{% block title %}Diagnóstico guiado · HVACR Tools{% endblock %}
+{% block content %}
+<h1>Diagnóstico guiado</h1>
+<p class="muted">Registrá el equipo y los síntomas para recibir un checklist de verificación. No es un diagnóstico automático definitivo.</p>
+
+{% if errors %}
+  <div class="errors"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" class="panel">
+  {% csrf_token %}
+  <div class="grid-form">
+    <div class="field">
+      <label for="equipment_brand">Marca del equipo</label>
+      <input type="text" id="equipment_brand" name="equipment_brand" value="{{ session.equipment_brand|default:'' }}" required>
+    </div>
+    <div class="field">
+      <label for="equipment_model">Modelo</label>
+      <input type="text" id="equipment_model" name="equipment_model" value="{{ session.equipment_model|default:'' }}" required>
+    </div>
+    <div class="field">
+      <label for="refrigerant">Refrigerante</label>
+      <select id="refrigerant" name="refrigerant">
+        <option value="R-410A" {% if session.refrigerant == 'R-410A' %}selected{% endif %}>R-410A</option>
+        <option value="R-32" {% if session.refrigerant == 'R-32' %}selected{% endif %}>R-32</option>
+        <option value="R-22" {% if session.refrigerant == 'R-22' %}selected{% endif %}>R-22</option>
+        <option value="R-134a" {% if session.refrigerant == 'R-134a' %}selected{% endif %}>R-134a</option>
+        <option value="other" {% if session.refrigerant == 'other' %}selected{% endif %}>Otro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="system_type">Tipo de sistema</label>
+      <select id="system_type" name="system_type">
+        <option value="commercial" {% if session.system_type == 'commercial' %}selected{% endif %}>Comercial</option>
+        <option value="residential" {% if session.system_type == 'residential' %}selected{% endif %}>Residencial</option>
+        <option value="split" {% if session.system_type == 'split' %}selected{% endif %}>Split</option>
+        <option value="inverter" {% if session.system_type == 'inverter' %}selected{% endif %}>Inverter</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Síntomas</label>
+    <div class="checkboxes">
+      {% for value, label in symptoms %}
+        <label><input type="checkbox" name="symptoms" value="{{ value }}" {% if value in session.symptoms %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Lecturas (opcional)</label>
+    <div class="grid-form">
+      {% for name, label in reading_fields %}
+        <div class="field">
+          <label for="{{ name }}">{{ label }}</label>
+          <input type="number" step="0.1" id="{{ name }}" name="{{ name }}" value="{{ session.readings|get_value:name }}">
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="notes">Notas</label>
+    <textarea id="notes" name="notes" rows="3">{{ session.notes|default:'' }}</textarea>
+  </div>
+
+  <button class="btn" type="submit">Generar checklist</button>
+</form>
+{% endblock %}

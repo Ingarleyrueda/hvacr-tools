@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ mundo.name }} · HVACR Tools{% endblock %}
+{% block content %}
+<p><a href="{% url 'academy:list' %}">← Academia</a></p>
+<h1>{{ mundo.name }}</h1>
+<p class="muted">{{ mundo.description }}</p>
+
+<div class="panel">
+  <h2>Lecciones</h2>
+  {% if lessons %}
+    <ol>
+      {% for lesson in lessons %}
+        <li><a href="{% url 'academy:lesson' mundo.slug lesson.id %}">{{ lesson.title }}</a></li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">Todavía no hay lecciones cargadas en este mundo.</p>
+  {% endif %}
+</div>
+
+{% if user.is_authenticated %}
+  <div class="note">
+    Ingreso registrado: <strong>{{ enrollment.started_at|date:"d/m/Y H:i" }}</strong>.
+    <a href="{% url 'academy:list' %}">Volver a los mundos</a>
+  </div>
+{% endif %}
+{% endblock %}

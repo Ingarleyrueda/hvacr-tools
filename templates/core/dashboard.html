@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Mi panel · HVACR Tools{% endblock %}
+{% block content %}
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+    <div>
+      <h1>Hola, {{ user.username }}</h1>
+      <p class="muted" style="margin:0">
+        {% if profile.business_name %}{{ profile.business_name }} · {% endif %}
+        {{ profile.get_user_type_display }}
+      </p>
+    </div>
+    {% if has_access %}
+      <span class="badge">Acceso habilitado</span>
+    {% else %}
+      <span class="badge warn">Sin suscripción activa</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Suscripción</h2>
+  {% if plan %}
+    <p><strong>{{ plan.name }}</strong> · USD {{ plan.price_usd }}/mes</p>
+  {% endif %}
+  {% if subscription %}
+    <p>Estado: <strong>{{ subscription.get_status_display }}</strong></p>
+    {% if subscription.current_period_end %}
+      <p class="muted small">Próximo ajuste: {{ subscription.current_period_end|date:"d/m/Y" }}</p>
+    {% endif %}
+  {% else %}
+    <p class="muted">Sin suscripción activa. El acceso de pago se integrará con Square.</p>
+  {% endif %}
+  {% if pilot_access %}
+    <span class="badge">Modo piloto activo</span>
+  {% endif %}
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Calculadoras</h3>
+    <p>Cálculos de apoyo y guías de procedimiento.</p>
+    <a href="{% url 'calculators:list' %}">Ir →</a>
+  </div>
+  <div class="card">
+    <h3>Diagnóstico</h3>
+    <p>Iniciá una sesión con síntomas y lecturas.</p>
+    <a href="{% url 'diagnosis:new' %}">Ir →</a>
+  </div>
+  <div class="card">
+    <h3>Partes</h3>
+    <p>Buscá por número de pieza o modelo.</p>
+    <a href="{% url 'parts:search' %}">Ir →</a>
+  </div>
+  <div class="card">
+    <h3>Academia</h3>
+    <p>{{ lesson_count }} lecciones cargadas en los seis mundos.</p>
+    <a href="{% url 'academy:list' %}">Ir →</a>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Actividad reciente</h2>
+  {% if recent_runs %}
+    <table>
+      <thead><tr><th>Herramienta</th><th>Resultado</th><th>Fecha</th></tr></thead>
+      <tbody>
+        {% for run in recent_runs %}
+          <tr>
+            <td>{{ run.calculator_name }}</td>
+            <td>{{ run.results|default:"—" }}</td>
+            <td>{{ run.created_at|date:"d/m/Y H:i" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">Todavía no hay cálculos guardados.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Sesiones de diagnóstico</h2>
+  {% if recent_sessions %}
+    <table>
+      <thead><tr><th>Equipo</th><th>Síntomas</th><th>Fecha</th></tr></thead>
+      <tbody>
+        {% for s in recent_sessions %}
+          <tr>
+            <td>{{ s.equipment_brand }} {{ s.equipment_model }}</td>
+            <td>{{ s.symptoms|join:", " }}</td>
+            <td>{{ s.created_at|date:"d/m/Y H:i" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">Todavía no hay sesiones.</p>
+  {% endif %}
+</div>
+{% endblock %}

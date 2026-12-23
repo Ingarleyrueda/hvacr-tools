@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Resultado · HVACR Tools{% endblock %}
+{% block content %}
+<p><a href="{% url 'diagnosis:new' %}">← Nueva sesión</a></p>
+<h1>Checklist de diagnóstico</h1>
+<p class="muted">{{ session.equipment_brand }} {{ session.equipment_model }} · {{ session.get_refrigerant_display }} · {{ session.get_system_type_display }}</p>
+
+<div class="note danger">
+  <strong>Seguridad:</strong>
+  <ul>{% for note in result.safety_notes %}<li>{{ note }}</li>{% endfor %}</ul>
+</div>
+
+<div class="result">
+  <h2>Pasos de verificación</h2>
+  <ol>
+    {% for item in result.checklist.steps %}
+      <li>{{ item }}</li>
+    {% endfor %}
+  </ol>
+</div>
+
+<div class="panel">
+  <h2>Siguiente paso</h2>
+  <ul>
+    {% for step in result.checklist.next_steps %}
+      <li>{{ step }}</li>
+    {% endfor %}
+  </ul>
+  <p class="muted small">Síntomas registrados: {{ session.symptoms|join:", " }}</p>
+</div>
+{% endblock %}

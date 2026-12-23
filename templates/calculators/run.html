@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load calc_extras %}
+{% block title %}{{ calc.name }} · HVACR Tools{% endblock %}
+{% block content %}
+<p><a href="{% url 'calculators:list' %}">← Volver a calculadoras</a></p>
+<h1>{{ calc.name }}</h1>
+<p class="muted">{{ calc.short }}</p>
+
+{% if errors %}
+  <div class="errors"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" class="panel">
+  {% csrf_token %}
+  {% for field in calc.inputs %}
+    <div class="field">
+      <label for="{{ field.name }}">{{ field.label }}</label>
+      {% if field.choices %}
+        <select name="{{ field.name }}" id="{{ field.name }}">
+          <option value="">Elegí una opción</option>
+          {% for choice in field.choices %}
+            <option value="{{ choice }}" {% if raw|get_value:field.name == choice %}selected{% endif %}>{{ choice }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input type="number" step="{{ field.step|default:'1' }}" name="{{ field.name }}" id="{{ field.name }}" value="{{ raw|get_value:field.name }}" placeholder="{{ field.placeholder|default:'' }}">
+      {% endif %}
+    </div>
+  {% endfor %}
+  <button class="btn" type="submit">Calcular</button>
+</form>
+
+{% if results %}
+  <div class="result">
+    <h2>Resultado</h2>
+    <p class="big">{% for key, value in results.items %}{{ value }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+{% endif %}
+
+{% if calc.assumptions %}
+  <div class="panel">
+    <h2>Supuestos</h2>
+    <ul>{% for item in calc.assumptions %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+{% endif %}
+
+{% if calc.warnings %}
+  <div class="note danger">
+    <strong>Importante:</strong>
+    <ul>{% for item in calc.warnings %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+{% endif %}
+{% endblock %}
