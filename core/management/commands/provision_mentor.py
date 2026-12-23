@@ -1,4 +1,4 @@
-"""Optional secure provisioning. Never elevate an existing student account."""
+"""Private, explicit mentor provisioning. Existing accounts require verification."""
 import os
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -10,7 +10,7 @@ from django.db import transaction
 
 
 class Command(BaseCommand):
-    help = "Create a mentor account from private Render environment variables. Existing accounts are untouched."
+    help = "Create a mentor, or explicitly promote an existing account after verifying its current password."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -19,12 +19,26 @@ class Command(BaseCommand):
         if not email or not password:
             raise CommandError("Both mentor bootstrap environment variables are required.")
         User = get_user_model()
-        existing = User.objects.filter(username__iexact=email).first()
+        promote_existing = os.getenv("MENTOR_BOOTSTRAP_PROMOTE_EXISTING", "") == "1"
+        matches = list(User.objects.select_for_update().filter(username__iexact=email)[:2])
+        if len(matches) > 1:
+            raise CommandError("Ambiguous account; no account changed.")
+        existing = matches[0] if matches else None
         if existing:
-            if existing.is_staff and existing.has_perm("core.change_mentorshipplan") and existing.has_perm("core.view_mentorshipplan"):
+            if existing.is_active and existing.is_staff and existing.has_perm("core.change_mentorshipplan") and existing.has_perm("core.view_mentorshipplan"):
                 self.stdout.write("Mentor already provisioned; unchanged.")
                 return
-            raise CommandError("Account already exists; choose a separate mentor email. No account changed.")
+            if not promote_existing:
+                raise CommandError("Account already exists; explicit verified promotion is required. No account changed.")
+            if not existing.is_active or existing.email.strip().lower() != email or not existing.check_password(password):
+                raise CommandError("Existing account could not be verified. No account changed.")
+            existing.is_staff = True
+            existing.save(update_fields=["is_staff"])
+            existing.user_permissions.add(*Permission.objects.filter(content_type__app_label="core", codename__in=["view_mentorshipplan", "change_mentorshipplan"]))
+            self.stdout.write(self.style.SUCCESS("Existing account verified and mentor permissions granted."))
+            return
+        if promote_existing:
+            raise CommandError("Existing account not found; no account created.")
         user = User(username=email, email=email, is_staff=True)
         try:
             validate_email(email)

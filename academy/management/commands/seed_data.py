@@ -2,7 +2,7 @@ from decimal import Decimal
 import os
 
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from academy.models import Lesson, Mundo
 from billing.models import Plan
@@ -49,4 +49,8 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("Datos iniciales creados."))
         if os.getenv("MENTOR_BOOTSTRAP_EMAIL") or os.getenv("MENTOR_BOOTSTRAP_PASSWORD"):
-            call_command("provision_mentor")
+            try:
+                call_command("provision_mentor")
+            except CommandError as exc:
+                # An optional provisioning failure must not take the website offline.
+                self.stderr.write(self.style.WARNING(f"Mentor provisioning skipped: {exc}"))

@@ -197,6 +197,27 @@ class MentorshipTests(TestCase):
         self.assertTrue(new.has_perm("core.view_mentorshipplan"))
         self.assertFalse(new.is_superuser)
 
+    def test_explicit_existing_mentor_promotion_requires_password(self):
+        self.student.email = self.student.username
+        self.student.save(update_fields=["email"])
+        before_hash = self.student.password
+        env = {"MENTOR_BOOTSTRAP_EMAIL": self.student.email, "MENTOR_BOOTSTRAP_PROMOTE_EXISTING": "1"}
+        with patch.dict("os.environ", {**env, "MENTOR_BOOTSTRAP_PASSWORD": "wrong-password"}):
+            with self.assertRaises(CommandError):
+                call_command("provision_mentor")
+        self.student.refresh_from_db()
+        self.assertFalse(self.student.is_staff)
+        with patch.dict("os.environ", {**env, "MENTOR_BOOTSTRAP_PASSWORD": "testing-only"}):
+            call_command("provision_mentor")
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.is_staff)
+        self.assertTrue(self.student.has_perm("core.view_mentorshipplan"))
+        self.assertTrue(self.student.has_perm("core.change_mentorshipplan"))
+        self.assertFalse(self.student.is_superuser)
+        self.assertEqual(self.student.password, before_hash)
+        self.other.refresh_from_db()
+        self.assertFalse(self.other.is_staff)
+
 
 from .models import AssistantRun, AssistantQuota
 from .assistant import ai_available, reserve_usage, AssistantLimit, provider_response, AssistantUnavailable
