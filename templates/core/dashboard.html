@@ -1,101 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Mi panel · HVACR Tools{% endblock %}
+{% load l10n %}
+{% block title %}Mi empresa · FUERA DE LA VAN{% endblock %}
 {% block content %}
-<div class="panel">
-  <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
-    <div>
-      <h1>Hola, {{ user.username }}</h1>
-      <p class="muted" style="margin:0">
-        {% if profile.business_name %}{{ profile.business_name }} · {% endif %}
-        {{ profile.get_user_type_display }}
-      </p>
-    </div>
-    {% if has_access %}
-      <span class="badge">Acceso habilitado</span>
-    {% else %}
-      <span class="badge warn">Sin suscripción activa</span>
-    {% endif %}
+<header class="page-heading">
+  <div><p class="eyebrow">FUERA DE LA VAN</p><h1>Mi empresa</h1><p class="muted">{{ profile.business_name|default:user.username }} · {{ profile.get_user_type_display }}</p></div>
+  {% if has_access %}<span class="badge">Acceso habilitado</span>{% else %}<span class="badge warn">Sin suscripción activa</span>{% endif %}
+</header>
+<section class="section-block">
+  <div class="section-heading"><div><h2>Indicadores empresariales</h2><p class="muted">{% if metrics %}{{ metrics.month|date:"F Y" }} · Datos registrados por ti{% else %}Registra tus datos para comenzar a medir tu empresa.{% endif %}</p></div><a class="btn dark" href="{% url 'metrics' %}">Registrar indicadores</a></div>
+  <div class="metric-grid">
+    <article class="card"><p>Facturación mensual</p><strong class="metric">{% if metrics %}$ {{ metrics.revenue|floatformat:2 }}{% else %}—{% endif %}</strong></article>
+    <article class="card"><p>Utilidad neta estimada</p><strong class="metric">{% if metrics %}$ {{ metrics.net_profit|floatformat:2 }}{% else %}—{% endif %}</strong><p class="small">{% if metrics and metrics.net_margin != None %}{{ metrics.net_margin }}% de margen{% endif %}</p></article>
+    <article class="card"><p>Horas semanales en campo</p><strong class="metric">{% if metrics %}{{ metrics.field_hours }} h{% else %}—{% endif %}</strong></article>
+    <article class="card"><p>Servicios delegados</p><strong class="metric">{% if metrics and metrics.delegation_rate != None %}{{ metrics.delegation_rate }}%{% else %}—{% endif %}</strong></article>
   </div>
+</section>
+<div class="two-col section-block">
+  <section class="panel">
+    <h2>Termómetro Empresarial</h2>
+    {% if assessment %}
+      <div class="score-display"><strong>{{ assessment.average }} / 10</strong><span class="badge {% if assessment.average < 4 %}danger{% elif assessment.average < 7 %}warn{% endif %}">{{ assessment.status }}</span></div>
+      <progress max="10" value="{{ assessment.average|unlocalize }}" aria-label="Promedio empresarial"></progress>
+      <p class="muted">{{ assessment_count }} evaluación{{ assessment_count|pluralize:"es" }} registrada{{ assessment_count|pluralize }}</p>
+      <h3>Áreas prioritarias</h3><ul>{% for score, label in assessment.priorities %}<li>{{ label }} · {{ score }}/10</li>{% endfor %}</ul>
+      {% if assessment.commitment %}<p><strong>Próximo paso:</strong> {{ assessment.commitment }}</p>{% endif %}
+    {% else %}<p>Obtén tu diagnóstico inicial y descubre qué áreas necesitan atención.</p>{% endif %}
+    <a class="btn dark" href="{% url 'assessment' %}">Evaluar mi empresa</a>
+  </section>
+  <section class="panel">
+    <h2>Cotiza con Ganancia</h2>
+    {% if latest_quote %}<p class="muted">Última cotización · {{ latest_quote.title }}</p><strong class="metric">$ {{ latest_quote.price|floatformat:2 }}</strong><p>Ganancia estimada: $ {{ latest_quote.profit|floatformat:2 }}</p><p class="muted">{{ quote_count }} cotización{{ quote_count|pluralize:"es" }} guardada{{ quote_count|pluralize }}</p>{% else %}<p>Calcula un precio que cubra tus costos y proteja tu margen.</p>{% endif %}
+    <a class="btn dark" href="{% url 'quote' %}">Nueva cotización</a>
+  </section>
 </div>
-
-<div class="panel">
-  <h2>Suscripción</h2>
-  {% if plan %}
-    <p><strong>{{ plan.name }}</strong> · USD {{ plan.price_usd }}/mes</p>
-  {% endif %}
-  {% if subscription %}
-    <p>Estado: <strong>{{ subscription.get_status_display }}</strong></p>
-    {% if subscription.current_period_end %}
-      <p class="muted small">Próximo ajuste: {{ subscription.current_period_end|date:"d/m/Y" }}</p>
-    {% endif %}
-  {% else %}
-    <p class="muted">Sin suscripción activa. El acceso de pago se integrará con Square.</p>
-  {% endif %}
-  {% if pilot_access %}
-    <span class="badge">Modo piloto activo</span>
-  {% endif %}
-</div>
-
-<div class="grid">
-  <div class="card">
-    <h3>Calculadoras</h3>
-    <p>Cálculos de apoyo y guías de procedimiento.</p>
-    <a href="{% url 'calculators:list' %}">Ir →</a>
+<section class="section-block">
+  <h2>Academia y herramientas HVAC/R</h2>
+  <div class="grid">
+    <article class="card"><h3>Academia</h3><p>{{ worlds_started }} de {{ worlds_total }} mundos iniciados · {{ lesson_count }} lecciones publicadas.</p><a href="{% url 'academy:list' %}">Continuar →</a></article>
+    <article class="card"><h3>Calculadoras</h3><p>Cálculos y guías de procedimiento.</p><a href="{% url 'calculators:list' %}">Abrir →</a></article>
+    <article class="card"><h3>Diagnóstico</h3><p>Registra síntomas y lecturas.</p><a href="{% url 'diagnosis:new' %}">Abrir →</a></article>
+    <article class="card"><h3>Repuestos</h3><p>Busca piezas y modelos.</p><a href="{% url 'parts:search' %}">Abrir →</a></article>
   </div>
-  <div class="card">
-    <h3>Diagnóstico</h3>
-    <p>Iniciá una sesión con síntomas y lecturas.</p>
-    <a href="{% url 'diagnosis:new' %}">Ir →</a>
-  </div>
-  <div class="card">
-    <h3>Partes</h3>
-    <p>Buscá por número de pieza o modelo.</p>
-    <a href="{% url 'parts:search' %}">Ir →</a>
-  </div>
-  <div class="card">
-    <h3>Academia</h3>
-    <p>{{ lesson_count }} lecciones cargadas en los seis mundos.</p>
-    <a href="{% url 'academy:list' %}">Ir →</a>
-  </div>
-</div>
-
-<div class="panel">
-  <h2>Actividad reciente</h2>
-  {% if recent_runs %}
-    <table>
-      <thead><tr><th>Herramienta</th><th>Resultado</th><th>Fecha</th></tr></thead>
-      <tbody>
-        {% for run in recent_runs %}
-          <tr>
-            <td>{{ run.calculator_name }}</td>
-            <td>{{ run.results|default:"—" }}</td>
-            <td>{{ run.created_at|date:"d/m/Y H:i" }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="muted">Todavía no hay cálculos guardados.</p>
-  {% endif %}
-</div>
-
-<div class="panel">
-  <h2>Sesiones de diagnóstico</h2>
-  {% if recent_sessions %}
-    <table>
-      <thead><tr><th>Equipo</th><th>Síntomas</th><th>Fecha</th></tr></thead>
-      <tbody>
-        {% for s in recent_sessions %}
-          <tr>
-            <td>{{ s.equipment_brand }} {{ s.equipment_model }}</td>
-            <td>{{ s.symptoms|join:", " }}</td>
-            <td>{{ s.created_at|date:"d/m/Y H:i" }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="muted">Todavía no hay sesiones.</p>
-  {% endif %}
-</div>
+</section>
+<section class="panel"><h2>Actividad técnica reciente</h2>
+  {% if recent_runs or recent_sessions %}<ul>{% for run in recent_runs %}<li>{{ run.calculator_name }} · {{ run.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}{% for s in recent_sessions %}<li>Diagnóstico {{ s.equipment_brand }} {{ s.equipment_model }} · {{ s.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul>{% else %}<p class="muted">Todavía no hay actividad técnica guardada.</p>{% endif %}
+</section>
+<section class="panel"><h2>Suscripción</h2>
+  {% if plan %}<p>{{ plan.name }} · USD {{ plan.price_usd }}/mes</p>{% endif %}
+  {% if subscription %}<p>Estado: {{ subscription.get_status_display }}</p>{% if subscription.current_period_end %}<p class="muted">Próximo ajuste: {{ subscription.current_period_end|date:"d/m/Y" }}</p>{% endif %}{% else %}<p class="muted">Sin suscripción activa.</p>{% endif %}
+  {% if pilot_access %}<span class="badge">Modo piloto activo</span>{% endif %}
+</section>
 {% endblock %}

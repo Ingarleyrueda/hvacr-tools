@@ -1,0 +1,97 @@
+from decimal import Decimal, ROUND_HALF_UP, ROUND_UP
+
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+AREAS = (
+    ("mindset", "Mentalidad empresarial", "¿Tienes metas claras y un plan de crecimiento?"),
+    ("technical", "Dominio técnico", "¿Puedes delegar trabajos sin comprometer la calidad?"),
+    ("sales", "Ventas", "¿Tienes un sistema de cotización, seguimiento y cierre?"),
+    ("marketing", "Marketing", "¿Generas oportunidades de venta de forma constante?"),
+    ("operations", "Operaciones y finanzas", "¿Conoces tus costos, márgenes y ganancias reales?"),
+    ("team", "Construcción de equipo", "¿Tu equipo puede operar sin tu presencia constante?"),
+)
+SCORE_VALIDATORS = [MinValueValidator(0), MaxValueValidator(10)]
+CENT = Decimal("0.01")
+
+
+class BusinessAssessment(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    entrepreneur = models.CharField("Nombre del empresario", max_length=120)
+    company = models.CharField("Empresa", max_length=120)
+    mindset = models.PositiveSmallIntegerField(validators=SCORE_VALIDATORS)
+    technical = models.PositiveSmallIntegerField(validators=SCORE_VALIDATORS)
+    sales = models.PositiveSmallIntegerField(validators=SCORE_VALIDATORS)
+    marketing = models.PositiveSmallIntegerField(validators=SCORE_VALIDATORS)
+    operations = models.PositiveSmallIntegerField(validators=SCORE_VALIDATORS)
+    team = models.PositiveSmallIntegerField(validators=SCORE_VALIDATORS)
+    commitment = models.CharField("Próximo paso / compromiso", max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    @property
+    def average(self):
+        return (Decimal(sum(getattr(self, key) for key, _, _ in AREAS)) / 6).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+    @property
+    def status(self):
+        return "Crítico" if self.average < 4 else "En transición" if self.average < 7 else "Consolidación"
+
+    @property
+    def priorities(self):
+        return sorted([(getattr(self, key), label) for key, label, _ in AREAS])[:2]
+
+
+class BusinessQuote(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    title = models.CharField("Servicio o proyecto", max_length=120)
+    materials = models.DecimalField("Materiales (USD)", max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
+    hours = models.DecimalField("Horas de trabajo", max_digits=7, decimal_places=2, validators=[MinValueValidator(0)])
+    hourly_cost = models.DecimalField("Costo real por hora (USD)", max_digits=9, decimal_places=2, validators=[MinValueValidator(0)])
+    other_costs = models.DecimalField("Otros costos (USD)", max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
+    margin = models.DecimalField("Margen deseado (%)", max_digits=4, decimal_places=1, validators=[MinValueValidator(0), MaxValueValidator(95)])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    @property
+    def total_cost(self):
+        return (self.materials + self.hours * self.hourly_cost + self.other_costs).quantize(CENT, rounding=ROUND_HALF_UP)
+
+    @property
+    def price(self):
+        return (self.total_cost / (1 - self.margin / 100)).quantize(CENT, rounding=ROUND_UP)
+
+    @property
+    def profit(self):
+        return self.price - self.total_cost
+
+
+class MonthlyBusinessMetrics(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    month = models.DateField("Mes", help_text="Primer día del mes")
+    revenue = models.DecimalField("Facturación (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    expenses = models.DecimalField("Costos y gastos totales (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    field_hours = models.DecimalField("Horas semanales promedio en campo", max_digits=5, decimal_places=1, validators=[MinValueValidator(0), MaxValueValidator(168)])
+    jobs_total = models.PositiveIntegerField("Servicios realizados")
+    jobs_delegated = models.PositiveIntegerField("Servicios delegados")
+
+    class Meta:
+        ordering = ["-month"]
+        constraints = [models.UniqueConstraint(fields=["user", "month"], name="unique_student_month")]
+
+    @property
+    def net_profit(self):
+        return self.revenue - self.expenses
+
+    @property
+    def net_margin(self):
+        return (self.net_profit * 100 / self.revenue).quantize(Decimal("0.1")) if self.revenue else None
+
+    @property
+    def delegation_rate(self):
+        return round(self.jobs_delegated * 100 / self.jobs_total, 1) if self.jobs_total else None

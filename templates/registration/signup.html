@@ -3,7 +3,7 @@
 {% block content %}
 <div class="panel" style="max-width:520px;margin:2rem auto">
   <h1>Crear cuenta</h1>
-  <p class="muted">Empezá a usar las calculadoras, la guía de diagnóstico y la academia.</p>
+  <p class="muted">Empieza a usar las calculadoras, la guía de diagnóstico y la academia.</p>
   <form method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
@@ -12,7 +12,7 @@
       <input type="email" id="id_username" name="username" value="{{ form.username.value|default:'' }}" required autofocus>
     </div>
     <div class="field">
-      <label for="id_user_type">Quién usás la herramienta</label>
+      <label for="id_user_type">¿Cómo usarás la herramienta?</label>
       <select id="id_user_type" name="user_type">
         {% for value, label in form.user_type.field.choices %}
           <option value="{{ value }}" {% if form.user_type.value == value %}selected{% endif %}>{{ label }}</option>
@@ -32,6 +32,6 @@
     {% endif %}
     <button class="btn" type="submit">Crear cuenta</button>
   </form>
-  <p class="muted small" style="margin-top:1rem">¿Ya tenés cuenta? <a href="{% url 'login' %}">Entrar</a></p>
+  <p class="muted small" style="margin-top:1rem">¿Ya tienes cuenta? <a href="{% url 'login' %}">Entrar</a></p>
 </div>
 {% endblock %}

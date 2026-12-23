@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Termómetro Empresarial · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'dashboard' %}">← Mi empresa</a><h1>Termómetro Empresarial</h1><p class="muted">0 = inexistente · 10 = sistematizado. Selecciona una puntuación por área.</p></div></header>
+<div class="business-layout">
+  <form class="panel" method="post" id="assessment-form">
+    {% csrf_token %}{{ form.non_field_errors }}
+    <div class="grid-form">{% for field in form %}{% if field.name == "entrepreneur" or field.name == "company" %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>
+    {% for field in area_fields %}
+      <div class="score-field">
+        <div class="section-heading">{{ field.label_tag }}<output for="{{ field.id_for_label }}" id="{{ field.id_for_label }}-value">5</output></div>
+        <p class="muted small">{{ field.help_text }}</p>
+        {{ field }}{{ field.errors }}
+        <div class="score-labels"><span>0</span><span>10</span></div>
+      </div>
+    {% endfor %}
+    <div class="field">{{ form.commitment.label_tag }}{{ form.commitment }}{{ form.commitment.errors }}</div>
+    <div class="actions"><button class="btn dark" type="submit">Guardar diagnóstico</button><button class="btn outline" type="reset" id="reset-assessment">Reiniciar</button></div>
+  </form>
+  <aside class="panel preview">
+    <h2>Resultado de la evaluación</h2>
+    <div class="thermo-layout">
+      <div class="thermo" aria-hidden="true"><div class="thermo-fill" id="thermo-fill"></div></div>
+      <div><strong class="metric" id="assessment-average">5.0 / 10</strong><p id="assessment-status" class="badge warn">En transición</p><p class="muted small">Promedio de las seis áreas</p></div>
+    </div>
+    <h3>Áreas prioritarias</h3><ol id="assessment-priorities"></ol>
+    <div class="legend"><span class="badge danger">0–3.9 Crítico</span><span class="badge warn">4–6.9 En transición</span><span class="badge">7–10 Consolidación</span></div>
+    <p class="small muted">Autoevaluación orientativa, no una certificación.</p>
+    <button type="button" class="btn outline" id="copy-assessment">Copiar diagnóstico</button><p class="small" id="copy-status" role="status"></p>
+  </aside>
+</div>
+<section class="section-block"><h2>Historial de evaluaciones</h2>
+  {% if history %}<div class="grid">{% for item in history %}<article class="card"><p>{{ item.created_at|date:"d/m/Y H:i" }} · {{ item.company }}</p><strong class="metric">{{ item.average }}/10</strong><p>{{ item.status }}</p><p>{% for score, label in item.priorities %}{{ label }}: {{ score }}/10{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% if item.commitment %}<p>Compromiso: {{ item.commitment }}</p>{% endif %}</article>{% endfor %}</div>{% else %}<p class="muted">Aún no has guardado ninguna evaluación.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/business.js' %}" defer></script>{% endblock %}

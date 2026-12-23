@@ -6,7 +6,7 @@ from .models import Profile
 
 
 class SignUpForm(UserCreationForm):
-    user_type = forms.ChoiceField(choices=Profile.UserType.choices, initial=Profile.UserType.TECHNICIAN)
+    user_type = forms.ChoiceField(choices=[(v, label) for v, label in Profile.UserType.choices if v != Profile.UserType.ADMIN], initial=Profile.UserType.TECHNICIAN)
 
     class Meta:
         model = User
@@ -20,7 +20,7 @@ class SignUpForm(UserCreationForm):
     def clean_username(self):
         username = self.cleaned_data["username"].strip().lower()
         if "@" not in username:
-            raise forms.ValidationError("Usá un email válido.")
+            raise forms.ValidationError("Usa un email válido.")
         return username
 
     def save(self, commit=True):

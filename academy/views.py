@@ -19,8 +19,8 @@ def mundo_detail(request, slug):
         Enrollment.objects.get_or_create(user=request.user, mundo=mundo)
         first = lessons.first()
         if first:
-            return redirect("academy_lesson", slug=mundo.slug, lesson_id=first.id)
-        return redirect("academy_list")
+            return redirect("academy:lesson", slug=mundo.slug, lesson_id=first.id)
+        return redirect("academy:list")
 
     return render(request, "academy/detail.html", {"mundo": mundo, "lessons": lessons, "enrollment": enrollment})
 

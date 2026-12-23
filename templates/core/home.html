@@ -1,52 +1,38 @@
 {% extends "base.html" %}
-{% block title %}HVACR Tools · Guías y calculadoras para técnicos{% endblock %}
+{% block title %}HVACR Tools · FUERA DE LA VAN{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>Herramientas prácticas para diagnosticar, calcular y explicar tu trabajo HVACR.</h1>
-  <p>Un espacio para técnicos y empresas: calculadoras de apoyo, guías de diagnóstico y búsqueda de piezas, conectado con la academia de los seis mundos.</p>
-  {% if user.is_authenticated %}
-    <a class="btn" href="{% url 'dashboard' %}">Ir a mi panel</a>
-    <a class="btn secondary" href="{% url 'calculators:list' %}">Ver calculadoras</a>
-  {% else %}
-    <a class="btn" href="{% url 'signup' %}">Crear cuenta</a>
-    <a class="btn secondary" href="{% url 'calculators:list' %}">Ver calculadoras</a>
-  {% endif %}
+  <p class="eyebrow">FUERA DE LA VAN · De Técnico a Empresario</p>
+  <h1>Construye un negocio HVAC/R que funcione más allá de tus propias manos.</h1>
+  <p>Diagnostica, cotiza con ganancia y mide el progreso de tu empresa con las herramientas de la academia.</p>
+  <div class="actions">
+    {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Mi empresa</a>{% else %}<a class="btn" href="{% url 'signup' %}">Crear cuenta</a>{% endif %}
+    <a class="btn secondary" href="{% url 'academy:list' %}">Explorar la academia</a>
+  </div>
 </section>
-
-<div class="grid">
-  <div class="card">
-    <h3>Diagnóstico guiado</h3>
-    <p>Registrá equipo, síntomas y lecturas para recibir un checklist de verificación ordenado.</p>
-    <a href="{% url 'diagnosis:new' %}">Abrir guía →</a>
+<section class="section-block">
+  <h2>Herramientas empresariales</h2>
+  <div class="grid">
+    <article class="card"><span class="tool-tag">Diagnóstico empresarial</span><h3>Termómetro Empresarial</h3><p>Evalúa las seis áreas de tu empresa e identifica qué debes mejorar primero.</p><a href="{% url 'assessment' %}">Iniciar evaluación →</a></article>
+    <article class="card"><span class="tool-tag">Rentabilidad</span><h3>Cotiza con Ganancia</h3><p>Calcula tus costos, margen y precio de venta para cada proyecto.</p><a href="{% url 'quote' %}">Crear cotización →</a></article>
+    <article class="card"><span class="tool-tag">Seguimiento</span><h3>Mi empresa</h3><p>Registra tus indicadores y consulta tu evolución empresarial.</p><a href="{% url 'dashboard' %}">Abrir mi panel →</a></article>
   </div>
-  <div class="card">
-    <h3>Calculadoras</h3>
-    <p>Caudal de aire, toneladas, estimación de carga por área y guía de carga de refrigerante.</p>
-    <a href="{% url 'calculators:list' %}">Ver herramientas →</a>
+</section>
+<section class="section-block">
+  <h2>Herramientas técnicas</h2>
+  <div class="grid">
+    <article class="card"><h3>Diagnóstico guiado</h3><p>Registra equipo, síntomas y lecturas para recibir un checklist de verificación.</p><a href="{% url 'diagnosis:new' %}">Abrir guía →</a></article>
+    <article class="card"><h3>Calculadoras HVAC/R</h3><p>Caudal de aire, toneladas, estimación de carga y guía de refrigerante.</p><a href="{% url 'calculators:list' %}">Ver herramientas →</a></article>
+    <article class="card"><h3>Búsqueda de piezas</h3><p>Localiza por número, descripción o modelo de equipo.</p><a href="{% url 'parts:search' %}">Buscar piezas →</a></article>
   </div>
-  <div class="card">
-    <h3>Búsqueda de piezas</h3>
-    <p>Localizá por número de pieza, descripción o modelo de equipo.</p>
-    <a href="{% url 'parts:search' %}">Buscar piezas →</a>
-  </div>
-</div>
-
-<div class="panel spacer">
+</section>
+<section class="section-block">
   <h2>La academia en seis mundos</h2>
-  <p class="muted">El método de técnico a empresario, organizado en mundos. Las herramientas están pensadas para acompañar el estudio y la práctica.</p>
   <div class="grid">
     {% for mundo in mundos %}
-      <div class="card">
-        <div class="tiny muted">Mundo {{ mundo.order }}</div>
-        <h3>{{ mundo.name }}</h3>
-        <p>{{ mundo.description|truncatechars:140 }}</p>
-        <a href="{% url 'academy:list' %}">Ver academia →</a>
-      </div>
-    {% endfor %}
+      <article class="card"><h3>{{ mundo.name }}</h3><p>{{ mundo.description|truncatechars:160 }}</p><a href="{% url 'academy:detail' mundo.slug %}">Abrir mundo →</a></article>
+    {% empty %}<p class="muted">La academia se está preparando.</p>{% endfor %}
   </div>
-</div>
-
-<div class="note">
-  <strong>Modo piloto:</strong> mientras el producto se valida, el acceso a las herramientas está habilitado para usuarios registrados. Antes de cobrar, se desactivará y se conectará con Square.
-</div>
+</section>
+{% if pilot_access %}<div class="note">Modo piloto: acceso habilitado para usuarios registrados.</div>{% endif %}
 {% endblock %}
