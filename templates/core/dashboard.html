@@ -54,8 +54,9 @@
 <section class="panel"><h2>Actividad técnica reciente</h2>
   {% if recent_runs or recent_sessions %}<ul>{% for run in recent_runs %}<li>{{ run.calculator_name }} · {{ run.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}{% for s in recent_sessions %}<li>Diagnóstico {{ s.equipment_brand }} {{ s.equipment_model }} · {{ s.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul>{% else %}<p class="muted">Todavía no hay actividad técnica guardada.</p>{% endif %}
 </section>
+<section class="panel"><div class="section-heading"><div><h2>Comunidad empresarial</h2><p class="muted">Comparte tus avances, desbloquea insignias y descubre tu nivel.</p></div><a class="btn dark" href="{% url 'community_home' %}">Mi comunidad</a></div></section>
 <section class="panel"><h2>Suscripción</h2>
-  {% if plan %}<p>{{ plan.name }} · USD {{ plan.price_usd }}/mes</p>{% endif %}
+  {% if plan and not pilot_access %}<p>{{ plan.name }} · USD {{ plan.price_usd }}/mes</p>{% endif %}<p><a href="{% url 'memberships' %}">Explorar modalidades de acceso</a></p>
   {% if subscription %}<p>Estado: {{ subscription.get_status_display }}</p>{% if subscription.current_period_end %}<p class="muted">Próximo ajuste: {{ subscription.current_period_end|date:"d/m/Y" }}</p>{% endif %}{% else %}<p class="muted">Sin suscripción activa.</p>{% endif %}
   {% if pilot_access %}<span class="badge">Modo piloto activo</span>{% endif %}
 </section>

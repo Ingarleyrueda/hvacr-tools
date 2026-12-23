@@ -16,6 +16,8 @@
           <a href="{% url 'dashboard' %}">Mi empresa</a>
           <a href="{% url 'mentorship_plan' %}">Plan 90 días</a>
           <a href="{% url 'assistant_home' %}">Asistentes</a>
+          <a href="{% url 'community_home' %}">Comunidad</a>
+          <a href="{% url 'memberships' %}">Membresías</a>
           {% if user.is_superuser or user.is_staff and perms.core.view_mentorshipplan and perms.core.change_mentorshipplan %}<a href="{% url 'mentor_dashboard' %}">Panel del mentor</a>{% endif %}
           <a href="{% url 'calculators:list' %}">Calculadoras</a>
           <a href="{% url 'diagnosis:new' %}">Diagnóstico</a>
@@ -25,6 +27,7 @@
             {% csrf_token %}<button class="btn small secondary" type="submit">Salir</button>
           </form>
         {% else %}
+          <a href="{% url 'memberships' %}">Membresías</a>
           <a href="{% url 'login' %}">Entrar</a>
           <a href="{% url 'academy:list' %}">Academia</a>
           <a class="btn small" href="{% url 'signup' %}">Crear cuenta</a>

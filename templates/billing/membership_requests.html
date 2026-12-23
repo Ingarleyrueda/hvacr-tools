@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Interés en membresías · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'mentor_dashboard' %}">← Panel del mentor</a><h1>Solicitudes de membresía</h1><p class="muted">Interés comercial voluntario. No representa ventas, suscripciones ni pagos.</p></div><span class="badge">{{ page.paginator.count }} solicitudes</span></header>
+<section class="panel"><div class="table-scroll"><table><thead><tr><th>Cuenta</th><th>Modalidad</th><th>Estado</th><th></th></tr></thead><tbody>{% for item in page %}<tr><td>{{ item.user.username }}</td><td>{{ item.get_tier_display }}</td><td>{{ item.get_status_display }}</td><td>{% if item.status == "pending" %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ item.pk }}"><button type="submit" class="btn small dark">Marcar revisada</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="4">Todavía no hay solicitudes.</td></tr>{% endfor %}</tbody></table></div><div class="actions">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Anterior</a>{% endif %}{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Siguiente</a>{% endif %}</div></section>
+{% endblock %}

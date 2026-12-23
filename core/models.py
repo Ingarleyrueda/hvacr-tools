@@ -178,3 +178,68 @@ class AssistantRun(models.Model):
 class AssistantQuota(models.Model):
     key = models.CharField(primary_key=True, max_length=80)
     count = models.PositiveIntegerField(default=0)
+
+
+class CommunityPost(models.Model):
+    class Kind(models.TextChoices):
+        MILESTONE = "milestone", "Logro empresarial"
+        QUESTION = "question", "Pregunta"
+        LESSON = "lesson", "Aprendizaje"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente de revisión"
+        PUBLISHED = "published", "Publicado"
+        HIDDEN = "hidden", "Retirado"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="community_posts")
+    alias = models.CharField("Nombre visible (opcional)", max_length=40, blank=True)
+    kind = models.CharField("Tipo de publicación", max_length=15, choices=Kind.choices)
+    title = models.CharField("Título", max_length=120)
+    body = models.TextField("Contenido", max_length=1500)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    @property
+    def display_name(self):
+        return self.alias or f"Miembro {self.user_id}"
+
+
+class CommunityComment(models.Model):
+    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name="comments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    alias = models.CharField("Nombre visible (opcional)", max_length=40, blank=True)
+    body = models.TextField("Comentario", max_length=700)
+    status = models.CharField(max_length=12, choices=CommunityPost.Status.choices, default=CommunityPost.Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    @property
+    def display_name(self):
+        return self.alias or f"Miembro {self.user_id}"
+
+
+class CommunityReaction(models.Model):
+    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["post", "user"], name="unique_community_reaction")]
+
+
+class CommunityReport(models.Model):
+    post = models.ForeignKey(CommunityPost, on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    reason = models.CharField("Motivo", max_length=400)
+    resolved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["post", "reporter"], name="unique_community_report")]
+        ordering = ["-created_at"]

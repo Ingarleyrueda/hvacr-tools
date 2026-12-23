@@ -291,3 +291,128 @@ class AssistantWorkspaceTests(TestCase):
         self.assertRedirects(self.client.get(reverse("assistant_home")), reverse("dashboard"))
         self.client.logout()
         self.assertEqual(self.client.get(reverse("assistant_home")).status_code, 302)
+
+
+from .models import CommunityPost, CommunityComment, CommunityReaction, CommunityReport
+from .community import progress_summary
+from billing.models import MembershipInterest, Subscription, PaymentEvent
+
+
+@override_settings(PILOT_ACCESS=True)
+class CommunityWorkspaceTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user("community-private@example.com", password="testing-only")
+        self.other = User.objects.create_user("other-private@example.com", password="testing-only")
+        self.mentor = User.objects.create_user("mentor-community@example.com", password="testing-only", is_staff=True)
+        self.mentor.user_permissions.add(*Permission.objects.filter(content_type__app_label="core", codename__in=["view_mentorshipplan", "change_mentorshipplan"]))
+        self.client.force_login(self.student)
+
+    def create_post(self):
+        self.assertRedirects(self.client.post(reverse("community_home"), {"kind":"milestone", "alias":"HVAC Estudiante", "title":"Primer proceso delegado", "body":"PRIVATE_PENDING_TEST", "consent":"on"}), reverse("community_home"))
+        return CommunityPost.objects.get()
+
+    def moderate(self, target, item, action):
+        self.client.force_login(self.mentor)
+        self.assertRedirects(self.client.post(reverse("community_moderation"), {"target":target,"id":item.pk,"action":action}), reverse("community_moderation"))
+        item.refresh_from_db()
+
+    def test_moderation_and_private_data(self):
+        item = self.create_post()
+        self.assertEqual(item.status, "pending")
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(reverse("community_home")), "Primer proceso delegado")
+        self.assertEqual(self.client.get(reverse("community_detail", args=[item.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("community_moderation")).status_code, 403)
+        self.moderate("post", item, "publish")
+        self.assertEqual(item.status, "published")
+        self.client.force_login(self.other)
+        response = self.client.get(reverse("community_detail", args=[item.pk]))
+        self.assertContains(response, "PRIVATE_PENDING_TEST")
+        self.assertNotContains(response, self.student.username)
+        self.assertContains(response, "HVAC Estudiante")
+
+    def test_comments_and_support(self):
+        post = self.create_post()
+        self.moderate("post", post, "publish")
+        self.client.force_login(self.other)
+        endpoint = reverse("community_detail", args=[post.pk])
+        self.assertRedirects(self.client.post(endpoint, {"body":"Comentario ficticio","consent":"on"}), endpoint)
+        comment = CommunityComment.objects.get()
+        self.client.force_login(self.student)
+        self.assertNotContains(self.client.get(endpoint), "Comentario ficticio")
+        self.moderate("comment", comment, "publish")
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(endpoint), "Comentario ficticio")
+        react = reverse("community_react", args=[post.pk])
+        self.client.post(react, {"state":"add"})
+        self.assertEqual(CommunityReaction.objects.count(), 0)
+        self.client.force_login(self.other)
+        self.client.post(react, {"state":"add"})
+        self.client.post(react, {"state":"add"})
+        self.assertEqual(CommunityReaction.objects.count(), 1)
+        self.client.post(react, {"state":"remove"})
+        self.assertEqual(CommunityReaction.objects.count(), 0)
+        self.client.post(reverse("community_withdraw_comment",args=[comment.pk]))
+        self.assertEqual(CommunityComment.objects.get().status, "hidden")
+
+    def test_report_and_withdrawal(self):
+        post = self.create_post()
+        self.moderate("post", post, "publish")
+        self.client.force_login(self.other)
+        self.client.post(reverse("community_report", args=[post.pk]), {"reason":"Información no pertinente"})
+        report = CommunityReport.objects.get()
+        self.assertFalse(report.resolved)
+        self.assertEqual(self.client.post(reverse("community_withdraw",args=[post.pk])).status_code,404)
+        self.moderate("post", post, "hide")
+        self.assertEqual(post.status,"hidden")
+        report.refresh_from_db()
+        self.assertTrue(report.resolved)
+        self.moderate("post", post, "publish")
+        self.assertEqual(post.status,"hidden")
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(reverse("community_detail",args=[post.pk])).status_code,404)
+
+    def test_consent_and_progress(self):
+        self.client.post(reverse("community_home"), {"kind":"milestone","title":"Sin permiso","body":"ejemplo"})
+        self.assertFalse(CommunityPost.objects.exists())
+        self.assertEqual(progress_summary(self.student)["points"],0)
+        post=self.create_post()
+        self.assertEqual(progress_summary(self.student)["points"],0)
+        self.moderate("post",post,"publish")
+        self.assertEqual(progress_summary(self.student)["points"],5)
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(reverse("community_home")),"5 pts")
+        self.assertContains(self.client.get(reverse("community_home")),"Inicio")
+
+    @override_settings(PILOT_ACCESS=False)
+    def test_community_access_required(self):
+        self.assertRedirects(self.client.get(reverse("community_home")),reverse("dashboard"))
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("community_home")).status_code,302)
+
+    def test_memberships_nonbinding(self):
+        endpoint=reverse("memberships")
+        self.assertContains(self.client.get(endpoint),"sin cobros")
+        self.client.post(endpoint,{"action":"interest","tier":"tools"})
+        self.assertFalse(MembershipInterest.objects.exists())
+        self.assertRedirects(self.client.post(endpoint,{"action":"interest","tier":"academy","consent":"on"}),endpoint)
+        item=MembershipInterest.objects.get()
+        self.assertEqual(item.tier,"academy")
+        self.assertEqual(Subscription.objects.count(),0)
+        self.assertEqual(PaymentEvent.objects.count(),0)
+        self.assertEqual(self.client.get(reverse("membership_requests")).status_code,403)
+        self.client.force_login(self.mentor)
+        self.assertContains(self.client.get(reverse("membership_requests")),self.student.username)
+        self.client.post(reverse("membership_requests"),{"id":item.pk})
+        item.refresh_from_db()
+        self.assertEqual(item.status,"reviewed")
+        self.client.force_login(self.student)
+        self.client.post(endpoint,{"action":"withdraw"})
+        item.refresh_from_db()
+        self.assertEqual(item.status,"withdrawn")
+
+    @override_settings(PILOT_ACCESS=False)
+    def test_membership_interest_never_grants_access(self):
+        self.client.post(reverse("memberships"),{"action":"interest","tier":"mentorship","consent":"on"})
+        self.assertTrue(MembershipInterest.objects.exists())
+        self.assertRedirects(self.client.get(reverse("community_home")),reverse("dashboard"))

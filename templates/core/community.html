@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Comunidad · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'dashboard' %}">← Mi empresa</a><h1>Comunidad empresarial</h1><p class="muted">Comparte aprendizajes, celebra hitos y plantea preguntas con los demás empresarios.</p></div>{% if mentor %}<a class="btn dark" href="{% url 'community_moderation' %}">Moderar comunidad</a>{% endif %}</header>
+<div class="community-layout">
+<section>
+<div class="community-banner"><h2>Logros que inspiran</h2><p>Tu camino fuera de la van merece ser contado. Comparte lo que aprendiste, no información privada de tus clientes.</p></div>
+<div class="actions community-filter"><a class="btn small {% if not category %}dark{% else %}outline{% endif %}" href="{% url 'community_home' %}">Todo</a>{% for key,label in categories %}<a class="btn small {% if category == key %}dark{% else %}outline{% endif %}" href="?kind={{ key }}">{{ label }}</a>{% endfor %}</div>
+{% for post in page %}
+<article class="panel community-post"><div class="actions"><span class="badge">{{ post.get_kind_display }}</span><span class="small muted">{{ post.display_name }} · {{ post.published_at|date:"d/m/Y" }}</span></div><h2><a href="{% url 'community_detail' post.pk %}">{{ post.title }}</a></h2><p class="post-excerpt">{{ post.body|truncatechars:350 }}</p><div class="actions"><a href="{% url 'community_detail' post.pk %}">Ver conversación →</a><span class="small muted">{{ post.reaction_count }} apoyo{{ post.reaction_count|pluralize }} · {{ post.comment_count }} comentario{{ post.comment_count|pluralize }}</span></div></article>
+{% empty %}<section class="panel"><h2>Aún no hay publicaciones aprobadas</h2><p>Sé el primero en compartir un aprendizaje o logro. El mentor revisará tu aporte.</p></section>{% endfor %}
+<div class="actions">{% if page.has_previous %}<a href="?kind={{ category|urlencode }}&page={{ page.previous_page_number }}">← Anterior</a>{% endif %}<span class="small muted">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?kind={{ category|urlencode }}&page={{ page.next_page_number }}">Siguiente →</a>{% endif %}</div>
+</section>
+<aside>
+<section class="panel"><h2>Mi nivel</h2><p class="eyebrow">{{ progress.level }}</p><strong class="metric">{{ progress.points }} pts</strong><progress max="{{ progress.maximum }}" value="{{ progress.points }}" aria-label="Puntos del progreso"></progress><p class="muted">{% if progress.next_level %}{{ progress.points_to_next }} puntos para {{ progress.next_level.1 }}{% else %}Nivel máximo de este ciclo.{% endif %}</p>
+<ul class="points-list">{% for label,value,maximum in progress.rows %}<li><span>{{ label }}</span><strong>{{ value }}/{{ maximum }}</strong></li>{% endfor %}</ul>
+{% if progress.badges %}<h3>Mis insignias</h3><div class="actions">{% for label in progress.badges %}<span class="badge">{{ label }}</span>{% endfor %}</div>{% endif %}
+<p class="small muted">Puntos privados de actividad registrada, no una certificación ni medida de resultados financieros.</p></section>
+<section class="panel"><h2>Compartir un hito o pregunta</h2><p class="small muted">El mentor revisará el contenido. No compartas credenciales, datos de clientes ni cifras que prefieras mantener privadas. El piloto acepta usuarios registrados.</p><form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% if field.name == "consent" %}<div class="assistant-check">{{ field }}{{ field.label_tag }}{{ field.errors }}</div>{% else %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}<button class="btn dark" type="submit">Enviar a revisión</button></form></section>
+<section class="panel"><h2>Mis publicaciones</h2>{% for post in my_posts %}<article class="assistant-history"><p><strong>{{ post.title }}</strong> · {{ post.get_status_display }}</p>{% if post.status == "published" %}<a href="{% url 'community_detail' post.pk %}">Ver publicación</a>{% endif %}{% if post.status != "hidden" %}<form method="post" action="{% url 'community_withdraw' post.pk %}">{% csrf_token %}<button class="btn outline small" type="submit">Retirar</button></form>{% endif %}</article>{% empty %}<p class="muted">No tienes publicaciones.</p>{% endfor %}</section>
+</aside>
+</div>
+{% endblock %}

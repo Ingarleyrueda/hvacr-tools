@@ -53,3 +53,21 @@ class PaymentEvent(models.Model):
 
     class Meta:
         unique_together = [("provider", "event_id")]
+
+
+class MembershipInterest(models.Model):
+    """Non-binding expressions of interest; never a subscription or a payment."""
+    class Tier(models.TextChoices):
+        TOOLS = "tools", "Herramientas"
+        ACADEMY = "academy", "Academia + herramientas"
+        MENTORSHIP = "mentorship", "Mentoría personalizada"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Solicitada"
+        REVIEWED = "reviewed", "Revisada por el mentor"
+        WITHDRAWN = "withdrawn", "Retirada"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="membership_interest")
+    tier = models.CharField(max_length=20, choices=Tier.choices)
+    status = models.CharField(max_length=15, choices=Status.choices, default=Status.PENDING)
+    updated_at = models.DateTimeField(auto_now=True)

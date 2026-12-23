@@ -326,3 +326,20 @@ a:focus-visible, button:focus-visible { outline: 3px solid #bd780d; outline-offs
 .assistant-check input[type="checkbox"], #id_mode input[type="radio"] { width: auto; margin: .3rem .3rem 0 0; }
 .assistant-check label { flex: 1; margin: 0; }
 fieldset { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem; margin: 1rem 0; }
+
+/* Phase 4: community and membership pilot */
+.community-layout { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 1.5rem; align-items: start; }
+.community-banner { background: linear-gradient(110deg,#10202b,#0b5559); color: white; border-radius: 1rem; padding: clamp(1.2rem,3vw,2rem); }
+.community-banner h2 { color: white; margin-top: 0; font-size: clamp(1.4rem,2.5vw,2rem); }
+.community-filter { margin: 1rem 0; }
+.community-post h2 { font-size: 1.3rem; margin: .75rem 0; overflow-wrap: anywhere; }
+.community-post h2 a { color: var(--brand-dark); }
+.post-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.points-list { list-style: none; padding: 0; }
+.points-list li { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); padding: .5rem 0; }
+.points-list strong { white-space: nowrap; }
+.membership-card { display: flex; flex-direction: column; gap: .5rem; }
+.membership-card h2 { margin: 0; }
+.membership-card form { margin-top: auto; }
+.membership-card .btn { color: white; }
+@media(max-width:760px){ .community-layout{grid-template-columns:1fr;} }
