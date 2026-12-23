@@ -74,3 +74,50 @@ class MembershipInterest(models.Model):
     tier = models.CharField(max_length=20, choices=Tier.choices)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.PENDING)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class ProgramAssignment(models.Model):
+    """A manually verified purchase; independent of payment and subscription records."""
+    class Tier(models.TextChoices):
+        SINGLE = "single", "Mentoría individual — $100"
+        SIX_MONTH = "six_month", "Acompañamiento — $3,000"
+        IMPLEMENTATION = "implementation", "Acompañamiento + implementación — $12,000"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="program_assignments")
+    tier = models.CharField(max_length=20, choices=Tier.choices)
+    starts_on = models.DateField()
+    ends_on = models.DateField(null=True, blank=True, help_text="Fecha de vencimiento (exclusiva).")
+    assigned_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="assigned_programs")
+    assigned_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-assigned_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["user"], condition=models.Q(ended_at__isnull=True), name="one_open_program_per_student"),
+            models.CheckConstraint(condition=models.Q(ends_on__isnull=True) | models.Q(ends_on__gt=models.F("starts_on")), name="program_end_after_start"),
+        ]
+
+    @property
+    def effective(self):
+        from django.utils import timezone
+        today = timezone.localdate()
+        return self.ended_at is None and self.starts_on <= today and (self.ends_on is None or today < self.ends_on)
+
+    @property
+    def package(self):
+        return self.tier in (self.Tier.SIX_MONTH, self.Tier.IMPLEMENTATION)
+
+    @property
+    def status_label(self):
+        from django.utils import timezone
+        today = timezone.localdate()
+        if self.ended_at:
+            return "Cerrado"
+        if self.starts_on > today:
+            return "Programado"
+        if self.ends_on and self.ends_on <= today:
+            return "Vencido"
+        if not self.package and self.mentoring_requests.filter(status="completed").exists():
+            return "Sesión utilizada"
+        return "Activo"

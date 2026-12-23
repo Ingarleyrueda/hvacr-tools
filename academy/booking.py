@@ -49,6 +49,16 @@ class BookingConfigurationForm(forms.Form):
 
 
 class MentoringRequestForm(forms.ModelForm):
+    def __init__(self, *args, program=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if program and program.package:
+            self.fields["mode"].choices = [(MentoringRequest.Mode.PACKAGE, "Sesión incluida en mi acompañamiento")]
+            self.initial["mode"] = MentoringRequest.Mode.PACKAGE
+        else:
+            label = "Sesión individual ya contratada" if program else "Solicitar información sobre sesión de $100"
+            self.fields["mode"].choices = [(MentoringRequest.Mode.SINGLE, label)]
+            self.initial["mode"] = MentoringRequest.Mode.SINGLE
+
     class Meta:
         model = MentoringRequest
         fields = ["mode", "goal"]

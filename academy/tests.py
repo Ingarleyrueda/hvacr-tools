@@ -2,6 +2,8 @@ from django.contrib.auth.models import User, Permission
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from core.models import BusinessAssessment
+from billing.programs import assign_program
+from django.utils import timezone
 from .models import BookingConfiguration, Mundo, Lesson, MentoringRequest
 from .booking import SQUARE_CATALOGUE_URL, SQUARE_SINGLE_URL, SQUARE_PACKAGE_URL
 
@@ -35,6 +37,7 @@ class MentoringBookingTests(TestCase):
         self.assertEqual(self.client.get(reverse("academy:lesson", args=[self.mundo.slug, real.pk])).status_code, 200)
 
     def test_requests_and_isolation(self):
+        assign_program(self.student, self.mentor, "six_month", timezone.localdate())
         payload = {"goal": "Delegar una tarea", "mode": "package"}
         self.assertRedirects(self.client.post(self.endpoint, payload), self.endpoint)
         item = MentoringRequest.objects.get()

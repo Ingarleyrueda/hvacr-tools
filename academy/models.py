@@ -49,9 +49,16 @@ class MentoringRequest(models.Model):
         PENDING = "pending", "Pendiente de coordinación"
         REVIEWED = "reviewed", "Revisada por el mentor"
         WITHDRAWN = "withdrawn", "Retirada"
+        APPROVED = "approved", "Autorizada para coordinar"
+        COMPLETED = "completed", "Realizada"
+        DECLINED = "declined", "No autorizada"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mentoring_requests")
     mundo = models.ForeignKey(Mundo, on_delete=models.PROTECT, related_name="mentoring_requests")
+    assignment = models.ForeignKey("billing.ProgramAssignment", null=True, blank=True, on_delete=models.SET_NULL, related_name="mentoring_requests")
+    completed_on = models.DateField(null=True, blank=True)
+    session_summary = models.CharField(max_length=1200, blank=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="reviewed_mentoring_requests")
     mode = models.CharField(max_length=12, choices=Mode.choices)
     goal = models.CharField("¿Qué quieres mejorar?", max_length=500)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.PENDING)

@@ -4,7 +4,7 @@
 {% block content %}
 <header class="page-heading">
   <div><p class="eyebrow">FUERA DE LA VAN</p><h1>Mi empresa</h1><p class="muted">{{ profile.business_name|default:user.username }} · {{ profile.get_user_type_display }}</p></div>
-  {% if has_access %}<span class="badge">Acceso habilitado</span>{% else %}<span class="badge warn">Sin suscripción activa</span>{% endif %}
+  {% if has_access %}<span class="badge">Acceso habilitado</span>{% else %}<span class="badge warn">Acceso limitado</span>{% endif %}
 </header>
 <section class="panel plan-summary">
   <div class="section-heading"><div><p class="eyebrow">Ruta de transformación</p><h2>Mi plan de 90 días</h2></div><a class="btn dark" href="{% url 'mentorship_plan' %}">{% if mentorship_plan %}Continuar mi plan{% else %}Iniciar mi plan{% endif %}</a></div>
@@ -55,9 +55,10 @@
   {% if recent_runs or recent_sessions %}<ul>{% for run in recent_runs %}<li>{{ run.calculator_name }} · {{ run.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}{% for s in recent_sessions %}<li>Diagnóstico {{ s.equipment_brand }} {{ s.equipment_model }} · {{ s.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul>{% else %}<p class="muted">Todavía no hay actividad técnica guardada.</p>{% endif %}
 </section>
 <section class="panel"><div class="section-heading"><div><h2>Comunidad empresarial</h2><p class="muted">Comparte tus avances, desbloquea insignias y descubre tu nivel.</p></div><a class="btn dark" href="{% url 'community_home' %}">Mi comunidad</a></div></section>
-<section class="panel"><h2>Suscripción</h2>
-  {% if plan and not pilot_access %}<p>{{ plan.name }} · USD {{ plan.price_usd }}/mes</p>{% endif %}<p><a href="{% url 'memberships' %}">Explorar modalidades de acceso</a></p>
-  {% if subscription %}<p>Estado: {{ subscription.get_status_display }}</p>{% if subscription.current_period_end %}<p class="muted">Próximo ajuste: {{ subscription.current_period_end|date:"d/m/Y" }}</p>{% endif %}{% else %}<p class="muted">Sin suscripción activa.</p>{% endif %}
-  {% if pilot_access %}<span class="badge">Modo piloto activo</span>{% endif %}
+<section class="panel"><h2>Mi programa</h2>
+{% if program %}<strong class="metric">{{ program.get_tier_display }}</strong><p><span class="badge">{{ program.status_label }}</span> · Inicio {{ program.starts_on|date:"d/m/Y" }}{% if program.ends_on %} · Vence {{ program.ends_on|date:"d/m/Y" }}{% endif %}</p>{% if program.tier == "implementation" %}<p>Incluye la oportunidad de coordinar una visita de tres días con tu mentor.</p>{% endif %}{% else %}<p>Aún no tienes un programa verificado por el mentor.</p>{% endif %}
+<a class="btn outline" href="{% url 'memberships' %}">Ver programas</a>
+{% if pilot_access %}<p class="small muted">Acceso de prueba a las herramientas. No equivale a un programa contratado.</p>{% endif %}
 </section>
+<section class="panel"><div class="section-heading"><h2>Mis mentorías</h2><a href="{% url 'academy:list' %}">Solicitar una sesión</a></div>{% for item in session_history %}{% include 'academy/_session_history.html' %}<a href="{% url 'academy:detail' item.mundo.slug %}">Ver mundo y coordinación →</a>{% empty %}<p>Sin sesiones registradas.</p>{% endfor %}</section>
 {% endblock %}

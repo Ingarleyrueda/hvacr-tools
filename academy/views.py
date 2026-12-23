@@ -8,6 +8,11 @@ from django.views.decorators.http import require_http_methods, require_POST
 from core.models import BusinessAssessment
 from core.mentorship import can_mentor
 from billing.access import has_access
+from billing.programs import current_program
+from billing.models import ProgramAssignment
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+from django import forms
 
 from .booking import WORLDS, SQUARE_CATALOGUE_URL, SQUARE_PACKAGE_URL, BookingConfigurationForm, MentoringRequestForm, booking_url
 from .models import BookingConfiguration, Enrollment, Lesson, MentoringRequest, Mundo
@@ -39,26 +44,36 @@ def mundo_detail(request, slug):
     lessons = actual_lessons(mundo)
     if has_access(request.user):
         Enrollment.objects.get_or_create(user=request.user, mundo=mundo)
-    form = MentoringRequestForm(request.POST if request.method == "POST" else None, initial={"mode": MentoringRequest.Mode.PACKAGE})
+    program = current_program(request.user)
+    form = MentoringRequestForm(request.POST if request.method == "POST" else None, program=program)
     if request.method == "POST" and form.is_valid():
-        if MentoringRequest.objects.filter(user=request.user, status=MentoringRequest.Status.PENDING).count() >= 12:
-            form.add_error(None, "Ya tienes varias solicitudes pendientes. Espera la revisión del mentor.")
-        else:
-            try:
-                with transaction.atomic():
+        try:
+            with transaction.atomic():
+                get_user_model().objects.select_for_update().get(pk=request.user.pk)
+                current = current_program(request.user)
+                if (current.pk if current else None) != (program.pk if program else None):
+                    form.add_error(None, "Tu programa cambió. Recarga la página.")
+                elif MentoringRequest.objects.filter(user=request.user, status=MentoringRequest.Status.PENDING).count() >= 12:
+                    form.add_error(None, "Ya tienes varias solicitudes pendientes. Espera la revisión del mentor.")
+                elif current and not current.package and current.mentoring_requests.exclude(status__in=["withdrawn", "declined"]).exists():
+                    form.add_error(None, "La sesión de este programa ya fue solicitada. Contacta al mentor.")
+                else:
                     item = form.save(commit=False)
                     item.user = request.user
                     item.mundo = mundo
+                    item.assignment = current
                     item.save()
-                messages.success(request, "Solicitud registrada. Todavía no es una cita confirmada ni un cobro.")
-                return redirect("academy:detail", slug=slug)
-            except IntegrityError:
-                form.add_error(None, "Ya tienes una solicitud pendiente de este tipo para este mundo.")
+                    messages.success(request, "Solicitud registrada. Todavía no es una cita confirmada ni un cobro.")
+                    return redirect("academy:detail", slug=slug)
+        except IntegrityError:
+            form.add_error(None, "Ya tienes una solicitud pendiente de este tipo para este mundo.")
     metadata = WORLDS.get(mundo.slug)
     return render(request, "academy/detail.html", {
         "mundo": mundo, "description": metadata[1] if metadata else mundo.description,
         "lessons": lessons if has_access(request.user) else [], "form": form,
-        "booking_url": booking_url(), "requests": MentoringRequest.objects.filter(user=request.user, mundo=mundo)[:10],
+        "booking_url": booking_url() if not program else "", "program": program,
+        "package_url": SQUARE_PACKAGE_URL if program and program.package else "",
+        "requests": MentoringRequest.objects.filter(user=request.user, mundo=mundo)[:10],
     })
 
 
@@ -76,7 +91,8 @@ def lesson_detail(request, slug, lesson_id):
 @require_POST
 def withdraw_request(request, request_id):
     item = get_object_or_404(MentoringRequest, pk=request_id, user=request.user)
-    MentoringRequest.objects.filter(pk=item.pk, status=MentoringRequest.Status.PENDING).update(status=MentoringRequest.Status.WITHDRAWN)
+    MentoringRequest.objects.filter(pk=item.pk, status__in=[MentoringRequest.Status.PENDING, MentoringRequest.Status.REVIEWED, MentoringRequest.Status.APPROVED]).update(status=MentoringRequest.Status.WITHDRAWN)
+    messages.info(request, "Solicitud retirada en el software. Si reservaste una cita en Square, cancélala también allí.")
     return redirect("academy:detail", slug=item.mundo.slug)
 
 
@@ -94,10 +110,59 @@ def mentor_requests(request):
                 BookingConfiguration.objects.update_or_create(pk=1, defaults={"single_session_url": form.cleaned_data.get("single_session_url", "")})
                 messages.success(request, "Configuración de reservas guardada.")
                 return redirect("academy:mentor_requests")
-        elif request.POST.get("action") == "review":
+        elif request.POST.get("action") in ("review", "approve", "decline", "complete"):
             pk = request.POST.get("id", "")
+            action = request.POST["action"]
             if pk.isdigit():
-                MentoringRequest.objects.filter(pk=int(pk), status=MentoringRequest.Status.PENDING).update(status=MentoringRequest.Status.REVIEWED)
+                initial = get_object_or_404(MentoringRequest, pk=int(pk))
+                with transaction.atomic():
+                    get_user_model().objects.select_for_update().get(pk=initial.user_id)
+                    item = MentoringRequest.objects.select_for_update().get(pk=initial.pk)
+                    if action == "review" and item.status == "pending":
+                        item.status = "reviewed"
+                    elif action == "decline" and item.status in ("pending", "reviewed", "approved"):
+                        item.status = "declined"
+                    elif action == "approve" and item.status in ("pending", "reviewed"):
+                        program = current_program(item.user)
+                        if (not program or (item.assignment_id and item.assignment_id != program.pk)
+                                or program.package != (item.mode == "package")):
+                            messages.error(request, "El estudiante necesita un programa activo compatible. Revisa su ficha.")
+                            return redirect("academy:mentor_requests")
+                        if not program.package and program.mentoring_requests.exclude(pk=item.pk).filter(status__in=["approved", "completed"]).exists():
+                            messages.error(request, "El programa individual solo incluye una sesión.")
+                            return redirect("academy:mentor_requests")
+                        item.assignment = program
+                        item.status = "approved"
+                    elif action == "complete" and item.status == "approved" and item.assignment_id:
+                        completion = forms.DateField(input_formats=["%Y-%m-%d"])
+                        try:
+                            day = completion.clean(request.POST.get("completed_on"))
+                        except forms.ValidationError:
+                            messages.error(request, "Indica la fecha válida de la sesión realizada.")
+                            return redirect("academy:mentor_requests")
+                        assigned = item.assignment
+                        if day > timezone.localdate() or day < assigned.starts_on or (assigned.ends_on and day >= assigned.ends_on):
+                            messages.error(request, "La fecha debe corresponder a una sesión realizada durante el programa.")
+                            return redirect("academy:mentor_requests")
+                        summary = request.POST.get("session_summary", "").strip()
+                        if len(summary) > 1200:
+                            messages.error(request, "El resumen admite hasta 1200 caracteres.")
+                            return redirect("academy:mentor_requests")
+                        item.completed_on = day
+                        item.session_summary = summary
+                        item.status = "completed"
+                    else:
+                        messages.error(request, "La acción no corresponde al estado de la solicitud.")
+                        return redirect("academy:mentor_requests")
+                    item.reviewed_by = request.user
+                    item.save()
+                    messages.success(request, "Estado de la sesión actualizado.")
             return redirect("academy:mentor_requests")
-    page = Paginator(MentoringRequest.objects.exclude(status=MentoringRequest.Status.WITHDRAWN).select_related("user", "mundo"), 25).get_page(request.GET.get("page"))
-    return render(request, "academy/mentor_requests.html", {"page": page, "form": form, "catalogue": SQUARE_CATALOGUE_URL, "configured_url": configured_url, "package_url": SQUARE_PACKAGE_URL})
+    student_filter = request.GET.get("student", "")
+    items = MentoringRequest.objects.exclude(status=MentoringRequest.Status.WITHDRAWN).select_related("user", "mundo", "assignment")
+    if student_filter.isdigit():
+        items = items.filter(user_id=int(student_filter))
+    else:
+        student_filter = ""
+    page = Paginator(items, 25).get_page(request.GET.get("page"))
+    return render(request, "academy/mentor_requests.html", {"page": page, "form": form, "catalogue": SQUARE_CATALOGUE_URL, "configured_url": configured_url, "package_url": SQUARE_PACKAGE_URL, "student_filter": student_filter})

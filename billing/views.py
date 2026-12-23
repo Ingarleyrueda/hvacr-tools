@@ -8,6 +8,7 @@ from core.mentorship import can_mentor
 from .models import MembershipInterest
 from .access import active_subscription
 from academy.booking import booking_url
+from .programs import current_program
 
 # User-confirmed offers. No checkout or automatic entitlement is enabled.
 TIERS = [
@@ -35,7 +36,8 @@ def memberships(request):
         return redirect("memberships")
     interest = MembershipInterest.objects.filter(user=request.user).first() if request.user.is_authenticated else None
     subscription = active_subscription(request.user) if request.user.is_authenticated else None
-    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "booking_url": booking_url()})
+    program = current_program(request.user)
+    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "program": program, "booking_url": booking_url() if not program else ""})
 
 
 @login_required

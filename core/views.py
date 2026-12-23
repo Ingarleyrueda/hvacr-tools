@@ -12,7 +12,10 @@ from django.shortcuts import render
 from accounts.models import Profile
 
 from academy.models import Lesson, Mundo
-from billing.access import active_subscription, has_access
+from billing.access import active_subscription, has_access, has_assessment_access
+from billing.programs import current_program, ProgramAssignmentForm, assign_program, close_program
+from billing.models import ProgramAssignment
+from academy.models import MentoringRequest
 from billing.models import Plan
 from calculators.definitions import REGISTRY
 from diagnosis.models import DiagnosisSession
@@ -38,6 +41,8 @@ def dashboard(request):
         "core/dashboard.html",
         {
             "has_access": has_access(request.user),
+            "program": current_program(request.user),
+            "session_history": MentoringRequest.objects.filter(user=request.user).select_related("mundo")[:10],
             "pilot_access": settings.PILOT_ACCESS,
             "plan": Plan.objects.filter(code="mensual", active=True).first(),
             "subscription": active_subscription(request.user),
@@ -61,7 +66,7 @@ def dashboard(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def assessment(request):
-    if not has_access(request.user):
+    if not has_assessment_access(request.user):
         messages.error(request, "Necesitas acceso activo para usar esta herramienta.")
         return redirect("dashboard")
     if request.method == "POST":
@@ -225,9 +230,9 @@ def mentor_dashboard(request):
         plan = getattr(student, "mentorship_plan", None)
         assessment = BusinessAssessment.objects.filter(user=student).first()
         metrics = MonthlyBusinessMetrics.objects.filter(user=student).first()
-        rows.append(dict(student=student, plan=plan, assessment=assessment, metrics=metrics,
+        rows.append(dict(student=student, plan=plan, assessment=assessment, metrics=metrics, program=current_program(student),
                          overdue_count=sum(t.overdue for t in plan.tasks.all()) if plan else 0))
-    return render(request, "core/mentor_dashboard.html", {"rows": rows, "page": page, "query": query})
+    return render(request, "core/mentor_dashboard.html", {"rows": rows, "page": page, "query": query, "pending_sessions": MentoringRequest.objects.filter(status=MentoringRequest.Status.PENDING).count()})
 
 
 @login_required
@@ -239,6 +244,19 @@ def mentor_student(request, student_id):
     plan = MentorshipPlan.objects.filter(user=student).first()
     task_form = MentorshipTaskForm(initial={"week": plan.current_week if plan else 1})
     feedback_form = MentorFeedbackForm()
+    program_form = ProgramAssignmentForm(initial={"starts_on": timezone.localdate()})
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "program":
+            program_form = ProgramAssignmentForm(request.POST)
+            if program_form.is_valid():
+                assign_program(student, request.user, program_form.cleaned_data["tier"], program_form.cleaned_data["starts_on"])
+                messages.success(request, "Programa registrado. No se ha realizado ningún cobro.")
+                return redirect("mentor_student", student_id=student.pk)
+        elif action == "close_program":
+            close_program(student)
+            messages.success(request, "Programa cerrado. El historial se conserva.")
+            return redirect("mentor_student", student_id=student.pk)
     if request.method == "POST" and plan:
         if request.POST.get("action") == "assign":
             task_form = MentorshipTaskForm(request.POST)
@@ -261,5 +279,8 @@ def mentor_student(request, student_id):
     return render(request, "core/mentor_student.html", {
         "student": student, **_plan_context(plan), "task_form": task_form, "feedback_form": feedback_form,
         "assessments": BusinessAssessment.objects.filter(user=student)[:6],
+        "program": current_program(student), "program_form": program_form,
+        "program_history": ProgramAssignment.objects.filter(user=student)[:15],
+        "session_history": MentoringRequest.objects.filter(user=student).select_related("mundo")[:15],
         **metric_comparison(student),
     })
