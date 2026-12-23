@@ -11,7 +11,7 @@ class SignUpForm(UserCreationForm):
 
     class Meta:
         model = User
-        fields = ("username", "email")
+        fields = ("username",)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
