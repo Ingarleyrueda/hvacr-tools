@@ -2,7 +2,7 @@
 {% block title %}Panel del mentor · FUERA DE LA VAN{% endblock %}
 {% block content %}
 <header class="page-heading"><div><p class="eyebrow">Acceso del mentor</p><h1>Mis estudiantes</h1><p class="muted">Consulta los resultados registrados, compromisos y avances de cada empresa.</p></div><span class="badge">{{ page.paginator.count }} estudiantes</span></header>
-<div class="actions section-block"><a class="btn dark" href="{% url 'community_moderation' %}">Moderar comunidad</a><a class="btn outline" href="{% url 'membership_requests' %}">Solicitudes de membresía</a></div>
+<div class="actions section-block"><a class="btn dark" href="{% url 'community_moderation' %}">Moderar comunidad</a><a class="btn outline" href="{% url 'membership_requests' %}">Solicitudes de membresía</a><a class="btn dark" href="{% url 'academy:mentor_requests' %}">Solicitudes de sesiones</a></div>
 <section class="panel">
 <form method="get" class="search-form"><label for="student-search">Buscar estudiante o empresa</label><input type="search" name="q" id="student-search" value="{{ query }}" placeholder="Nombre, correo o empresa"><button type="submit" class="btn dark">Buscar</button></form>
 <div class="table-scroll"><table><thead><tr><th>Estudiante</th><th>Termómetro</th><th>Plan de 90 días</th><th>Facturación reciente</th><th>Compromisos vencidos</th><th></th></tr></thead><tbody>

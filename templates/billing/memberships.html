@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Membresías · FUERA DE LA VAN{% endblock %}
 {% block content %}
-<header class="page-heading"><div><h1>Tu siguiente nivel empresarial</h1><p class="muted">Explora las modalidades de acceso propuestas para FUERA DE LA VAN.</p></div><span class="badge warn">Piloto · sin cobros</span></header>
-<p class="note">Precios ilustrativos, sujetos a aprobación. Registrar interés no activa una suscripción, no solicita tarjeta y no genera un pago.</p>
+<header class="page-heading"><div><h1>Tu siguiente nivel empresarial</h1><p class="muted">Explora las modalidades de acompañamiento para FUERA DE LA VAN.</p></div><span class="badge warn">Piloto · sin cobros</span></header>
+<p class="note">Registra tu interés en la modalidad que necesitas. Esta plataforma piloto no cobra, no solicita tarjeta ni activa automáticamente un acompañamiento.</p>
 {% if subscription %}<section class="panel"><h2>Tu suscripción existente</h2><p>{{ subscription.plan.name }} · {{ subscription.get_status_display }}</p></section>{% endif %}
 {% if interest and interest.status != "withdrawn" %}<section class="panel"><h2>Tu solicitud de información</h2><p>{{ interest.get_tier_display }} · {{ interest.get_status_display }}</p><form method="post">{% csrf_token %}<button class="btn outline small" name="action" value="withdraw">Retirar solicitud</button></form></section>{% endif %}
 <div class="grid membership-grid">
 {% for tier,name,price,features in tiers %}
-<article class="card membership-card"><h2>{{ name }}</h2><strong class="metric">{{ price }}</strong><p class="muted small">Precio de referencia · no disponible para compra</p><ul>{% for feature in features %}<li>{{ feature }}</li>{% endfor %}</ul>
+<article class="card membership-card"><h2>{{ name }}</h2><strong class="metric">{{ price }}</strong><p class="muted small">Precio del programa · sin cobro en esta plataforma</p><ul>{% for feature in features %}<li>{{ feature }}</li>{% endfor %}</ul>
 {% if user.is_authenticated %}<form method="post">{% csrf_token %}<input type="hidden" name="tier" value="{{ tier }}"><div class="assistant-check"><input type="checkbox" required name="consent" id="consent-{{ tier }}"><label for="consent-{{ tier }}">Me interesa recibir información, sin compromiso.</label></div><button class="btn dark" name="action" value="interest">Registrar interés</button></form>{% else %}<a class="btn dark" href="{% url 'login' %}?next={% url 'memberships' %}">Entrar para registrar interés</a>{% endif %}</article>
 {% endfor %}
 </div>

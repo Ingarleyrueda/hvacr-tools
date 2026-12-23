@@ -58,9 +58,12 @@ class PaymentEvent(models.Model):
 class MembershipInterest(models.Model):
     """Non-binding expressions of interest; never a subscription or a payment."""
     class Tier(models.TextChoices):
-        TOOLS = "tools", "Herramientas"
-        ACADEMY = "academy", "Academia + herramientas"
-        MENTORSHIP = "mentorship", "Mentoría personalizada"
+        SINGLE = "single", "Mentoría 1 a 1 — $100"
+        SIX_MONTH = "six_month", "Acompañamiento de 6 meses — $3,000"
+        IMPLEMENTATION = "implementation", "Acompañamiento + visita — $12,000"
+        TOOLS = "tools", "Herramientas (propuesta anterior)"
+        ACADEMY = "academy", "Academia + herramientas (propuesta anterior)"
+        MENTORSHIP = "mentorship", "Mentoría personalizada (propuesta anterior)"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Solicitada"

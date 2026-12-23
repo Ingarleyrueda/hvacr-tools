@@ -393,11 +393,11 @@ class CommunityWorkspaceTests(TestCase):
     def test_memberships_nonbinding(self):
         endpoint=reverse("memberships")
         self.assertContains(self.client.get(endpoint),"sin cobros")
-        self.client.post(endpoint,{"action":"interest","tier":"tools"})
+        self.client.post(endpoint,{"action":"interest","tier":"single"})
         self.assertFalse(MembershipInterest.objects.exists())
-        self.assertRedirects(self.client.post(endpoint,{"action":"interest","tier":"academy","consent":"on"}),endpoint)
+        self.assertRedirects(self.client.post(endpoint,{"action":"interest","tier":"six_month","consent":"on"}),endpoint)
         item=MembershipInterest.objects.get()
-        self.assertEqual(item.tier,"academy")
+        self.assertEqual(item.tier,"six_month")
         self.assertEqual(Subscription.objects.count(),0)
         self.assertEqual(PaymentEvent.objects.count(),0)
         self.assertEqual(self.client.get(reverse("membership_requests")).status_code,403)
@@ -413,6 +413,6 @@ class CommunityWorkspaceTests(TestCase):
 
     @override_settings(PILOT_ACCESS=False)
     def test_membership_interest_never_grants_access(self):
-        self.client.post(reverse("memberships"),{"action":"interest","tier":"mentorship","consent":"on"})
+        self.client.post(reverse("memberships"),{"action":"interest","tier":"implementation","consent":"on"})
         self.assertTrue(MembershipInterest.objects.exists())
         self.assertRedirects(self.client.get(reverse("community_home")),reverse("dashboard"))

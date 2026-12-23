@@ -8,11 +8,11 @@ from core.mentorship import can_mentor
 from .models import MembershipInterest
 from .access import active_subscription
 
-# Illustrative proposals only; never product identifiers or prices for an actual checkout.
+# User-confirmed offers. No checkout or automatic entitlement is enabled.
 TIERS = [
-    ("tools", "Herramientas", "$29 USD/mes", ["Herramientas empresariales y HVAC/R", "Indicadores y comunidad"]),
-    ("academy", "Academia + herramientas", "$97 USD/mes", ["Formación y herramientas", "Asistentes y seguimiento"]),
-    ("mentorship", "Mentoría personalizada", "$10,000 USD", ["Acompañamiento personalizado", "Plan de acción y panel del mentor"]),
+    ("single", "Mentoría 1 a 1 personalizada", "$100 USD", ["45 minutos por Zoom", "Sesión enfocada en tu necesidad empresarial"]),
+    ("six_month", "Acompañamiento de 6 meses", "$3,000 USD", ["Mentorías 1 a 1 por mundo", "Acompañamiento durante seis meses", "Agenda según lo acordado con el mentor"]),
+    ("implementation", "Acompañamiento + implementación", "$12,000 USD", ["Acompañamiento durante seis meses", "Mentorías 1 a 1", "Oportunidad de visita presencial de tres días para implementación"]),
 ]
 
 
@@ -23,7 +23,7 @@ def memberships(request):
             return redirect("login")
         action = request.POST.get("action")
         tier = request.POST.get("tier")
-        if action == "interest" and tier in MembershipInterest.Tier.values and request.POST.get("consent") == "on":
+        if action == "interest" and tier in {item[0] for item in TIERS} and request.POST.get("consent") == "on":
             MembershipInterest.objects.update_or_create(user=request.user, defaults={"tier": tier, "status": MembershipInterest.Status.PENDING})
             messages.success(request, "Interés registrado. No se ha contratado ni cobrado nada.")
         elif action == "withdraw":

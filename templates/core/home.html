@@ -40,10 +40,10 @@
   </div>
 </section>
 <section class="section-block">
-  <h2>La academia en seis mundos</h2>
+  <h2>Mentorías en seis mundos</h2>
   <div class="grid">
     {% for mundo in mundos %}
-      <article class="card"><h3>{{ mundo.name }}</h3><p>{{ mundo.description|truncatechars:160 }}</p><a href="{% url 'academy:detail' mundo.slug %}">Abrir mundo →</a></article>
+      <article class="card"><h3>{{ mundo.name }}</h3><p>{{ mundo.description|truncatechars:160 }}</p><a href="{% url 'academy:detail' mundo.slug %}">Ver sesión →</a></article>
     {% empty %}<p class="muted">La academia se está preparando.</p>{% endfor %}
   </div>
 </section>

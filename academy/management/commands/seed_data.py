@@ -9,11 +9,11 @@ from billing.models import Plan
 
 
 MUNDOS = [
-    ("termostato", "Mundo 1 — Termostato", "El punto de partida: configuración, control y lecturas del termostato.", 1),
-    ("maquina-cierres", "Mundo 2 — Máquina de Cierres", "El equipo, su diagnóstico y el trabajo de cierre.", 2),
-    ("iman-clientes", "Mundo 3 — Imán de Clientes", "Atraer y convertir clientes con contenido técnico.", 3),
-    ("sistemas-tecnicos", "Mundo 4 — Sistemas Técnicos", "Sistemas de HVACR, cálculos y mantenimiento.", 4),
-    ("dinero-rentabilidad", "Mundo 5 — Dinero y Rentabilidad", "Precios, costos y rentabilidad del trabajo técnico.", 5),
+    ("termostato", "Mundo 1 — Termostato", "Mentalidad empresarial, visión y objetivos para pasar de técnico a empresario.", 1),
+    ("maquina-cierres", "Mundo 2 — Máquina de Cierres", "Ventas, seguimiento de cotizaciones y manejo de objeciones.", 2),
+    ("iman-clientes", "Mundo 3 — Imán de Clientes", "Marketing, posicionamiento y adquisición de clientes.", 3),
+    ("sistemas-tecnicos", "Mundo 4 — Sistemas Técnicos", "Estándares técnicos, procedimientos y delegación.", 4),
+    ("dinero-rentabilidad", "Mundo 5 — Dinero y Rentabilidad", "Operaciones, costos, precios, indicadores y rentabilidad.", 5),
     ("equipo-delegacion", "Mundo 6 — Equipo y Delegación", "Armar un equipo y delegar sin perder calidad.", 6),
 ]
 
