@@ -20,6 +20,15 @@
   </div>
 </section>
 <section class="section-block">
+  <div class="section-heading"><div><h2>Asistentes de la mentoría</h2><p class="muted">Guías para practicar, organizar y tomar mejores decisiones.</p></div><a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a></div>
+  <div class="grid">
+    <article class="card"><h3>Mentor empresarial</h3><p>Encuentra un próximo paso para tu negocio.</p><a href="{% url 'assistant_tool' 'coach' %}">Abrir →</a></article>
+    <article class="card"><h3>Asistente de diagnóstico</h3><p>Organiza las observaciones de un caso técnico.</p><a href="{% url 'assistant_tool' 'diagnosis' %}">Abrir →</a></article>
+    <article class="card"><h3>Simulador de ventas</h3><p>Practica objeciones de clientes.</p><a href="{% url 'assistant_tool' 'sales' %}">Abrir →</a></article>
+    <article class="card"><h3>Procedimientos</h3><p>Documenta procesos para delegar.</p><a href="{% url 'assistant_tool' 'sop' %}">Abrir →</a></article>
+  </div>
+</section>
+<section class="section-block">
   <h2>Herramientas técnicas</h2>
   <div class="grid">
     <article class="card"><h3>Diagnóstico guiado</h3><p>Registra equipo, síntomas y lecturas para recibir un checklist de verificación.</p><a href="{% url 'diagnosis:new' %}">Abrir guía →</a></article>

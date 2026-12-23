@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ info.title }} · Resultado{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'assistant_tool' item.tool %}">← {{ info.title }}</a><h1>{{ topic_label }}</h1><p class="muted">{{ item.created_at|date:"d/m/Y H:i" }}</p></div><span class="badge {% if item.mode == 'guided' %}warn{% endif %}">{{ item.get_mode_display }}</span></header>
+<div class="business-layout">
+<section class="panel assistant-result"><div class="section-heading"><h2>{% if item.mode == 'guided' %}Guía de trabajo{% else %}Respuesta generada por IA{% endif %}</h2><button class="btn outline small" type="button" id="copy-assistant">Copiar texto</button></div>
+<div id="assistant-output" class="assistant-output">{{ item.result }}</div>
+<p class="small muted" id="copy-status" aria-live="polite"></p>
+<p class="note">{% if item.mode == 'guided' %}Guía estructurada local; no analiza tu texto con un modelo de IA.{% else %}La respuesta fue generada por IA y puede contener errores. Valida antes de aplicarla.{% endif %}</p>
+<div class="actions"><a class="btn dark" href="{% url 'assistant_tool' item.tool %}">Nueva consulta</a>{% if item.tool == 'coach' or item.tool == 'sop' %}<a class="btn outline" href="{% url 'mentorship_plan' %}">Ver plan de acción</a>{% endif %}</div>
+</section>
+<aside class="panel"><h2>Tu consulta</h2><p class="assistant-output">{{ item.query }}</p><form method="post" action="{% url 'assistant_delete' item.pk %}">{% csrf_token %}<button class="btn outline small" type="submit">Eliminar del historial</button></form></aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/assistant.js' %}" defer></script>{% endblock %}

@@ -196,3 +196,98 @@ class MentorshipTests(TestCase):
         self.assertTrue(new.is_staff)
         self.assertTrue(new.has_perm("core.view_mentorshipplan"))
         self.assertFalse(new.is_superuser)
+
+
+from .models import AssistantRun, AssistantQuota
+from .assistant import ai_available, reserve_usage, AssistantLimit, provider_response, AssistantUnavailable
+import json
+
+
+@override_settings(PILOT_ACCESS=True)
+class AssistantWorkspaceTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user("assistant-student@example.com", password="testing-only")
+        self.other = User.objects.create_user("assistant-other@example.com", password="testing-only")
+        self.client.force_login(self.student)
+
+    def post_tool(self, tool, topic, query="Ejemplo ficticio", **kwargs):
+        return self.client.post(reverse("assistant_tool", args=[tool]), {"topic": topic, "query": query, "mode": "guided", **kwargs})
+
+    def test_all_guides_and_local_mode(self):
+        self.assertContains(self.client.get(reverse("assistant_home")), "Guías gratuitas")
+        for tool, topic, expected in (
+            ("coach", "team", "PRÓXIMO PASO"), ("diagnosis", "cooler", "SEGURIDAD"),
+            ("sales", "price", "AUTOEVALUACIÓN"), ("sop", "intake", "BORRADOR DE PROCEDIMIENTO"),
+        ):
+            with patch("core.assistant_views.provider_response") as provider:
+                response = self.post_tool(tool, topic)
+                self.assertEqual(response.status_code, 302)
+                item = AssistantRun.objects.filter(user=self.student, tool=tool).get()
+                self.assertEqual(item.mode, "guided")
+                self.assertContains(self.client.get(response.url), expected)
+                provider.assert_not_called()
+        self.assertEqual(AssistantRun.objects.count(), 4)
+
+    def test_no_ai_on_sqlite_or_without_optin(self):
+        with patch.dict("os.environ", {"FDLV_AI_ENABLED":"1", "OPENAI_API_KEY":"fictitious", "FDLV_AI_MODEL":"test-model"}):
+            self.assertFalse(ai_available())
+            with patch("core.assistant_views.provider_response") as provider:
+                result = self.post_tool("coach", "team", mode="ai")
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(AssistantRun.objects.count(), 0)
+                provider.assert_not_called()
+
+    def test_history_ownership_and_deletion(self):
+        self.post_tool("coach", "team", "PRIVATE_TEST_NOTE")
+        item = AssistantRun.objects.get()
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(reverse("assistant_tool", args=["coach"])), "PRIVATE_TEST_NOTE")
+        self.assertEqual(self.client.get(reverse("assistant_result", args=[item.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("assistant_delete", args=[item.pk])).status_code, 404)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(reverse("assistant_delete", args=[item.pk])).status_code, 405)
+        self.assertRedirects(self.client.post(reverse("assistant_delete", args=[item.pk])), reverse("assistant_tool", args=["coach"]))
+        self.assertFalse(AssistantRun.objects.exists())
+
+    def test_ai_requires_consent_and_reserves_usage(self):
+        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response", return_value="Respuesta ficticia de prueba") as provider:
+            self.assertEqual(self.post_tool("coach", "team", mode="ai").status_code, 200)
+            provider.assert_not_called()
+            self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 302)
+            self.assertEqual(AssistantRun.objects.get().mode, "ai")
+            self.assertEqual(AssistantQuota.objects.count(), 3)
+            provider.assert_called_once()
+
+    def test_quota_independent_of_history(self):
+        for i in range(3):
+            reserve_usage(self.student.pk)
+        with self.assertRaises(AssistantLimit):
+            reserve_usage(self.student.pk)
+        reserve_usage(self.other.pk)
+        self.assertEqual(AssistantQuota.objects.get(key=f"day:{timezone.localdate():%Y-%m-%d}").count, 4)
+
+    def test_provider_format_and_errors(self):
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self, *args):
+                return json.dumps({"status": "completed", "output": [{"type":"message","content":[{"type":"output_text","text":"Respuesta de prueba"}]}]}).encode()
+        with patch("core.assistant.ai_available", return_value=True), patch.dict("os.environ", {"OPENAI_API_KEY":"fake-only", "FDLV_AI_MODEL":"test-model"}), patch("core.assistant.urlopen", return_value=FakeResponse()) as request:
+            self.assertEqual(provider_response("coach","team","Pregunta ficticia"), "Respuesta de prueba")
+            payload = json.loads(request.call_args.args[0].data)
+            self.assertFalse(payload["store"])
+            self.assertEqual(payload["max_output_tokens"], 900)
+            self.assertIn("Pregunta ficticia", payload["input"])
+        with self.assertRaises(AssistantUnavailable):
+            provider_response("coach", "team", "Sin proveedor")
+
+    def test_invalid_tool_and_topic(self):
+        self.assertEqual(self.client.get(reverse("assistant_tool", args=["unknown"])).status_code, 404)
+        self.assertEqual(self.post_tool("coach", "unknown").status_code, 200)
+        self.assertFalse(AssistantRun.objects.exists())
+
+    @override_settings(PILOT_ACCESS=False)
+    def test_access_required(self):
+        self.assertRedirects(self.client.get(reverse("assistant_home")), reverse("dashboard"))
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("assistant_home")).status_code, 302)

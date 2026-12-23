@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Asistentes · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'dashboard' %}">← Mi empresa</a><h1>Asistentes de la mentoría</h1><p class="muted">Herramientas de trabajo para construir una empresa más independiente de ti.</p></div><span class="badge {% if not available %}warn{% endif %}">{% if available %}IA conectada{% else %}Guías gratuitas · IA pendiente{% endif %}</span></header>
+<section class="hero assistant-hero"><h2>De la pregunta a la acción.</h2><p>Practica ventas, estructura procesos, prepara casos técnicos y encuentra el próximo paso de tu negocio.</p><a class="btn" href="{% url 'mentorship_plan' %}">Ir a mi plan de 90 días</a></section>
+<div class="two-col section-block">
+{% for key, info in tools %}
+<article class="card assistant-card"><h2>{{ info.title }}</h2><p>{{ info.description }}</p><a class="btn dark" href="{% url 'assistant_tool' key %}">Abrir asistente →</a></article>
+{% endfor %}
+</div>
+<p class="note">{% if available %}Puedes elegir una guía local o solicitar IA conectada. Las respuestas de IA pueden equivocarse; valida antes de actuar.{% else %}La generación con IA aún no está activada. Puedes utilizar todas las guías locales sin consumo de API. No son respuestas de un modelo de IA.{% endif %}</p>
+{% endblock %}
