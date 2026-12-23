@@ -6,7 +6,6 @@ from .models import Profile
 
 
 class SignUpForm(UserCreationForm):
-    email = forms.EmailField(required=True, label="Email")
     user_type = forms.ChoiceField(choices=Profile.UserType.choices, initial=Profile.UserType.TECHNICIAN)
 
     class Meta:
