@@ -7,10 +7,11 @@ from django.views.decorators.http import require_http_methods
 from core.mentorship import can_mentor
 from .models import MembershipInterest
 from .access import active_subscription
+from academy.booking import booking_url
 
 # User-confirmed offers. No checkout or automatic entitlement is enabled.
 TIERS = [
-    ("single", "Mentoría 1 a 1 personalizada", "$100 USD", ["45 minutos por Zoom", "Sesión enfocada en tu necesidad empresarial"]),
+    ("single", "Mentoría 1 a 1 personalizada", "$100 USD", ["30 minutos por Zoom", "Sesión enfocada en tu necesidad empresarial"]),
     ("six_month", "Acompañamiento de 6 meses", "$3,000 USD", ["Mentorías 1 a 1 por mundo", "Acompañamiento durante seis meses", "Agenda según lo acordado con el mentor"]),
     ("implementation", "Acompañamiento + implementación", "$12,000 USD", ["Acompañamiento durante seis meses", "Mentorías 1 a 1", "Oportunidad de visita presencial de tres días para implementación"]),
 ]
@@ -34,7 +35,7 @@ def memberships(request):
         return redirect("memberships")
     interest = MembershipInterest.objects.filter(user=request.user).first() if request.user.is_authenticated else None
     subscription = active_subscription(request.user) if request.user.is_authenticated else None
-    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription})
+    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "booking_url": booking_url()})
 
 
 @login_required

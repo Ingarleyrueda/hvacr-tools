@@ -9,7 +9,7 @@ from core.models import BusinessAssessment
 from core.mentorship import can_mentor
 from billing.access import has_access
 
-from .booking import WORLDS, SQUARE_CATALOGUE_URL, BookingConfigurationForm, MentoringRequestForm, booking_url
+from .booking import WORLDS, SQUARE_CATALOGUE_URL, SQUARE_PACKAGE_URL, BookingConfigurationForm, MentoringRequestForm, booking_url
 from .models import BookingConfiguration, Enrollment, Lesson, MentoringRequest, Mundo
 
 
@@ -100,4 +100,4 @@ def mentor_requests(request):
                 MentoringRequest.objects.filter(pk=int(pk), status=MentoringRequest.Status.PENDING).update(status=MentoringRequest.Status.REVIEWED)
             return redirect("academy:mentor_requests")
     page = Paginator(MentoringRequest.objects.exclude(status=MentoringRequest.Status.WITHDRAWN).select_related("user", "mundo"), 25).get_page(request.GET.get("page"))
-    return render(request, "academy/mentor_requests.html", {"page": page, "form": form, "catalogue": SQUARE_CATALOGUE_URL, "configured_url": configured_url})
+    return render(request, "academy/mentor_requests.html", {"page": page, "form": form, "catalogue": SQUARE_CATALOGUE_URL, "configured_url": configured_url, "package_url": SQUARE_PACKAGE_URL})

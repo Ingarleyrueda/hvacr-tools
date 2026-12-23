@@ -5,9 +5,11 @@ from django.core.exceptions import ValidationError
 
 from .models import BookingConfiguration, MentoringRequest
 
-# Public general catalogue provided by Arley. It currently lists a different $1,000 service.
-# It is shown ONLY to mentors as a reference, not offered as a $100 booking.
+# Public catalogue is a mentor-only reference. Direct services verified in Square.
 SQUARE_CATALOGUE_URL = "https://app.squareup.com/appointments/book/borkmw1zckelhs/L7N2CW03APK4K/start"
+
+SQUARE_SINGLE_URL = "https://book.squareup.com/appointments/borkmw1zckelhs/location/L7N2CW03APK4K/services/GIH4UWMOD36EN3CZ2QRIUFSN"
+SQUARE_PACKAGE_URL = "https://book.squareup.com/appointments/borkmw1zckelhs/location/L7N2CW03APK4K/services/SJZZH3TG5NIY4CLUOB5OH2T6"
 
 WORLDS = {
     "termostato": ("Mentalidad empresarial", "Define visión, objetivos y hábitos de dirección. Identifica qué debes cambiar para pasar de técnico a empresario.", "mindset"),
@@ -30,8 +32,8 @@ def validate_booking_url(value):
 
 
 class BookingConfigurationForm(forms.Form):
-    single_session_url = forms.URLField(label="Enlace específico del servicio de $100 / 45 min", required=False, max_length=500)
-    confirmed = forms.BooleanField(label="Verifiqué que el enlace corresponde a la mentoría por Zoom de $100 y 45 minutos.", required=False)
+    single_session_url = forms.URLField(label="Enlace específico del servicio de $100 / 30 min", required=False, max_length=500)
+    confirmed = forms.BooleanField(label="Verifiqué que el enlace corresponde a la mentoría por Zoom de $100 y 30 minutos.", required=False)
 
     def clean(self):
         data = super().clean()
@@ -54,7 +56,9 @@ class MentoringRequestForm(forms.ModelForm):
 
 
 def booking_url():
-    value = BookingConfiguration.objects.filter(pk=1).values_list("single_session_url", flat=True).first() or ""
+    value = BookingConfiguration.objects.filter(pk=1).values_list("single_session_url", flat=True).first()
+    if value is None:
+        value = SQUARE_SINGLE_URL
     if not value:
         return ""
     try:

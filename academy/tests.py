@@ -3,7 +3,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from core.models import BusinessAssessment
 from .models import BookingConfiguration, Mundo, Lesson, MentoringRequest
-from .booking import SQUARE_CATALOGUE_URL
+from .booking import SQUARE_CATALOGUE_URL, SQUARE_SINGLE_URL, SQUARE_PACKAGE_URL
 
 
 @override_settings(PILOT_ACCESS=True)
@@ -28,6 +28,9 @@ class MentoringBookingTests(TestCase):
         self.assertContains(response, "Primer sistema")
         self.assertNotContains(response, "Contenido pendiente de cargar.")
         self.assertContains(response, "$100 USD")
+        self.assertContains(response, "30 minutos")
+        self.assertContains(response, SQUARE_SINGLE_URL)
+        self.assertNotContains(response, SQUARE_PACKAGE_URL)
         self.assertNotContains(response, SQUARE_CATALOGUE_URL)
         self.assertEqual(self.client.get(reverse("academy:lesson", args=[self.mundo.slug, real.pk])).status_code, 200)
 
@@ -44,6 +47,7 @@ class MentoringBookingTests(TestCase):
         self.assertEqual(self.client.get(reverse("academy:mentor_requests")).status_code, 403)
         self.client.force_login(self.mentor)
         self.assertContains(self.client.get(reverse("academy:mentor_requests")), "Delegar una tarea")
+        self.assertContains(self.client.get(reverse("academy:mentor_requests")), SQUARE_PACKAGE_URL)
         self.client.post(reverse("academy:mentor_requests"), {"action":"review","id":item.pk})
         item.refresh_from_db()
         self.assertEqual(item.status, "reviewed")
@@ -66,9 +70,13 @@ class MentoringBookingTests(TestCase):
         self.client.post(endpoint, {"action":"configure","single_session_url":""})
         self.client.force_login(self.student)
         self.assertNotContains(self.client.get(self.endpoint), fake)
+        self.assertNotContains(self.client.get(self.endpoint), SQUARE_SINGLE_URL)
 
     def test_catalog_prices(self):
         page = self.client.get(reverse("memberships"))
         for price in ("$100 USD", "$3,000 USD", "$12,000 USD"):
             self.assertContains(page, price)
         self.assertNotContains(page, "$29 USD")
+        self.assertContains(page, "30 minutos")
+        self.assertContains(page, SQUARE_SINGLE_URL)
+        self.assertNotContains(page, SQUARE_PACKAGE_URL)

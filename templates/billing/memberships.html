@@ -8,6 +8,7 @@
 <div class="grid membership-grid">
 {% for tier,name,price,features in tiers %}
 <article class="card membership-card"><h2>{{ name }}</h2><strong class="metric">{{ price }}</strong><p class="muted small">Precio del programa · sin cobro en esta plataforma</p><ul>{% for feature in features %}<li>{{ feature }}</li>{% endfor %}</ul>
+{% if tier == "single" and booking_url %}<a class="btn dark" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Reservar en Square</a><p class="small muted">Reserva externa; si tienes un acompañamiento, solicita una sesión incluida desde la academia.</p>{% endif %}
 {% if user.is_authenticated %}<form method="post">{% csrf_token %}<input type="hidden" name="tier" value="{{ tier }}"><div class="assistant-check"><input type="checkbox" required name="consent" id="consent-{{ tier }}"><label for="consent-{{ tier }}">Me interesa recibir información, sin compromiso.</label></div><button class="btn dark" name="action" value="interest">Registrar interés</button></form>{% else %}<a class="btn dark" href="{% url 'login' %}?next={% url 'memberships' %}">Entrar para registrar interés</a>{% endif %}</article>
 {% endfor %}
 </div>
