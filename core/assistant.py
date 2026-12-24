@@ -95,12 +95,13 @@ class AssistantUnavailable(Exception):
 def reserve_usage(user_id):
     today = timezone.localdate()
     specs = [
+        ("pilot-lifetime:v1", 50),
         (f"month:{today:%Y-%m}", 200),
         (f"day:{today:%Y-%m-%d}", 25),
         (f"user-month:{user_id}:{today:%Y-%m}", PRO_MONTHLY_AI_LIMIT),
         (f"user:{user_id}:{today:%Y-%m-%d}", PRO_DAILY_AI_LIMIT),
     ]
-    # All three counters are locked in the same order before any request leaves the server.
+    # All counters are locked in the same order before any request leaves the server.
     with transaction.atomic():
         counters = []
         for key, limit in specs:
@@ -124,6 +125,7 @@ def provider_response(tool, topic, query, context=""):
         "instructions": BASE_INSTRUCTIONS + " " + info["instruction"],
         "input": json.dumps({"tema": topic_label, "escenario": topic_hint, "consulta": query, "contexto_opcional": context}, ensure_ascii=False),
         "max_output_tokens": 900,
+        "reasoning": {"effort": "low"},
         "store": False,
     }
     request = Request(
