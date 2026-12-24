@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from academy.models import Lesson, Mundo
 from billing.models import Plan
+from billing.access import PRO_PLAN_CODE, PRO_PRICE_USD, PRO_MONTHLY_AI_LIMIT
 
 
 MUNDOS = [
@@ -36,13 +37,13 @@ class Command(BaseCommand):
                 )
 
         Plan.objects.update_or_create(
-            code="mensual",
+            code=PRO_PLAN_CODE,
             defaults={
-                "name": "Acceso mensual",
+                "name": "Membresía Pro",
                 "interval": Plan.Interval.MONTHLY,
-                "price_usd": Decimal("27.00"),
-                "credits": 0,
-                "description": "Acceso a las herramientas y a la academia.",
+                "price_usd": Decimal(PRO_PRICE_USD),
+                "credits": PRO_MONTHLY_AI_LIMIT,
+                "description": "Herramientas empresariales y consultas de IA sujetas a límites de uso.",
                 "active": True,
             },
         )
