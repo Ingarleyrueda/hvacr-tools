@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from billing.access import has_access
+from billing.access import has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from .assistant import TOOLS, ai_available, guided_response, provider_response, reserve_usage, AssistantLimit, AssistantUnavailable
 from .models import AssistantRun, BusinessAssessment
 
@@ -40,20 +40,18 @@ class AssistantForm(forms.Form):
 
 @login_required
 def assistant_home(request):
-    if not has_access(request.user):
-        return redirect("dashboard")
-    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available()})
+    pro_access = has_pro_access(request.user)
+    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and pro_access, "pro_access": pro_access})
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def assistant_tool(request, tool):
-    if not has_access(request.user):
-        return redirect("dashboard")
     if tool not in TOOLS:
         raise Http404
     info = TOOLS[tool]
-    available = ai_available()
+    pro_access = has_pro_access(request.user)
+    available = ai_available() and pro_access
     selected = request.GET.get("topic")
     initial = {"topic": selected if selected in info["topics"] else next(iter(info["topics"])), "mode": "guided"}
     form = AssistantForm(request.POST if request.method == "POST" else None, tool=tool, available=available, initial=initial)
@@ -67,6 +65,8 @@ def assistant_tool(request, tool):
                 context = "Áreas prioritarias registradas: " + ", ".join(f"{label} ({score}/10)" for score, label in assessment.priorities)
         try:
             if mode == "ai":
+                if not has_pro_access(request.user):
+                    raise AssistantUnavailable("Necesitas una membresía Pro activa para usar la IA.")
                 reserve_usage(request.user.pk)
                 result = provider_response(tool, topic, query, context)
             else:
@@ -77,14 +77,12 @@ def assistant_tool(request, tool):
             return redirect("assistant_result", run_id=item.pk)
         except (AssistantLimit, AssistantUnavailable) as exc:
             form.add_error(None, str(exc))
-    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available,
+    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available, "pro_access": pro_access, "monthly_limit": PRO_MONTHLY_AI_LIMIT, "daily_limit": PRO_DAILY_AI_LIMIT,
         "history": AssistantRun.objects.filter(user=request.user, tool=tool)[:10]})
 
 
 @login_required
 def assistant_result(request, run_id):
-    if not has_access(request.user):
-        return redirect("dashboard")
     item = get_object_or_404(AssistantRun, pk=run_id, user=request.user)
     if item.tool not in TOOLS:
         raise Http404
@@ -95,8 +93,6 @@ def assistant_result(request, run_id):
 @login_required
 @require_POST
 def assistant_delete(request, run_id):
-    if not has_access(request.user):
-        return redirect("dashboard")
     item = get_object_or_404(AssistantRun, pk=run_id, user=request.user)
     tool = item.tool
     item.delete()
