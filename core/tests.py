@@ -340,6 +340,29 @@ class AssistantWorkspaceTests(TestCase):
         with self.assertRaises(AssistantUnavailable):
             provider_response("coach", "team", "Sin proveedor")
 
+    def test_provider_http_diagnostics_hide_sensitive_details(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+
+        for status, code, expected in (
+            (401, "invalid_api_key", "rechazó la clave"),
+            (429, "insufficient_quota", "saldo de API"),
+            (404, "model_not_found", "modelo de IA"),
+            (403, "permission_denied", "no tiene permiso"),
+            (400, "PRIVATE_DETAIL", "configuración"),
+        ):
+            error = HTTPError(
+                "https://api.openai.com/v1/responses", status, "private message", {},
+                BytesIO(json.dumps({"error": {"code": code, "message": "PRIVATE_DETAIL"}}).encode()),
+            )
+            with patch("core.assistant.ai_available", return_value=True), patch.dict("os.environ", {"OPENAI_API_KEY": "test-only", "FDLV_AI_MODEL": "test-model"}), patch("core.assistant.urlopen", side_effect=error), self.assertLogs("core.assistant", level="WARNING") as logs:
+                with self.assertRaisesMessage(AssistantUnavailable, expected):
+                    provider_response("coach", "team", "SENSITIVE_QUERY")
+            self.assertIn(f"HTTP {status}", logs.output[0])
+            self.assertNotIn("PRIVATE_DETAIL", logs.output[0])
+            self.assertNotIn("SENSITIVE_QUERY", logs.output[0])
+            self.assertNotIn("test-only", logs.output[0])
+
     def test_invalid_tool_and_topic(self):
         self.assertEqual(self.client.get(reverse("assistant_tool", args=["unknown"])).status_code, 404)
         self.assertEqual(self.post_tool("coach", "unknown").status_code, 200)
