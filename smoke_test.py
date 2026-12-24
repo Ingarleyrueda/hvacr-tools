@@ -15,8 +15,8 @@ client = Client()
 checks = []
 
 
-def check(name, response):
-    ok = response.status_code == 200
+def check(name, response, expected_status=200):
+    ok = response.status_code == expected_status
     checks.append((name, response.status_code, ok))
     print(f"{name}: {response.status_code} {'OK' if ok else 'FAIL'}")
 
@@ -31,7 +31,7 @@ print("login:", ok)
 check("calculators", client.get("/tools/"))
 check("calculator cfm", client.get("/tools/cfm-requerido/"))
 check("calculator refrigerant", client.get("/tools/carga-refrigerante/"))
-check("parts", client.get("/parts/"))
+check("retired parts redirect", client.get("/parts/"), expected_status=302)
 check("diagnosis form", client.get("/diagnosis/"))
 
 check("dashboard", client.get("/dashboard/"))
