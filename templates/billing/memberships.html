@@ -1,7 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Membresías · FUERA DE LA VAN{% endblock %}
 {% block content %}
-<header class="page-heading"><div><h1>Tu siguiente nivel empresarial</h1><p class="muted">Explora las modalidades de acompañamiento para FUERA DE LA VAN.</p></div><span class="badge warn">Piloto · sin cobros</span></header>
+<header class="page-heading"><div><h1>Tu siguiente nivel empresarial</h1><p class="muted">Herramientas empresariales por suscripción y programas de mentoría FUERA DE LA VAN.</p></div><span class="badge warn">Piloto · sin cobros</span></header>
+<section class="section-block">
+  <h2>Membresías del software</h2>
+  <div class="two-col">
+    <article class="card membership-card"><h3>Free</h3><strong class="metric">$0 USD</strong><ul><li>Termómetro Empresarial</li><li>Calculadoras HVAC/R y diagnóstico guiado</li><li>Guías locales de los asistentes</li></ul>{% if user.is_authenticated %}<a class="btn dark" href="{% url 'assistant_home' %}">Abrir herramientas</a>{% else %}<a class="btn dark" href="{% url 'signup' %}">Crear cuenta gratuita</a>{% endif %}</article>
+    <article class="card membership-card"><h3>Pro</h3><strong class="metric">${{ pro_price }} USD/mes</strong><ul><li>Todo lo incluido en Free</li><li>Asistentes con IA conectada (hasta {{ pro_monthly_limit }} consultas al mes, {{ pro_daily_limit }} al día; sujeto a disponibilidad)</li><li>Cotiza con Ganancia, indicadores empresariales y plan de 90 días</li><li>Incluido durante los acompañamientos activos de 6 meses</li></ul>{% if pro_access %}<p class="badge">Acceso Pro habilitado</p><a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a>{% else %}<p class="note">Próximamente: suscripción mensual. La compra y renovación automática aún no están habilitadas.</p>{% endif %}</article>
+  </div>
+  <p class="small muted">Durante el piloto, los usuarios registrados conservan sus herramientas actuales. Los asistentes de IA requieren acceso Pro y activación del servicio.</p>
+</section>
+<h2>Programas de mentoría personalizados</h2>
 <p class="note">Registra tu interés en la modalidad que necesitas. Esta plataforma piloto no cobra, no solicita tarjeta ni activa automáticamente un acompañamiento.</p>
 {% if program %}<section class="panel"><h2>Tu programa verificado</h2><p>{{ program.get_tier_display }} · {{ program.status_label }}</p><a href="{% url 'academy:list' %}">Solicitar sesión de mi programa</a></section>{% endif %}
 {% if subscription %}<section class="panel"><h2>Tu suscripción existente</h2><p>{{ subscription.plan.name }} · {{ subscription.get_status_display }}</p></section>{% endif %}
