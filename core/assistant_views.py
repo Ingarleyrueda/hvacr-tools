@@ -1,3 +1,5 @@
+import os
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -9,6 +11,15 @@ from django.views.decorators.http import require_http_methods, require_POST
 from billing.access import has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from .assistant import TOOLS, ai_available, guided_response, provider_response, reserve_usage, AssistantLimit, AssistantUnavailable
 from .models import AssistantRun, BusinessAssessment
+
+
+def pilot_ai_allowed(user):
+    """Fail closed: only the explicitly named active administrator can use paid IA."""
+    username = os.getenv("FDLV_AI_PILOT_USERNAME", "").strip()
+    return bool(
+        username and user.is_authenticated and user.is_active and user.is_staff
+        and user.get_username() == username and has_pro_access(user)
+    )
 
 
 class AssistantForm(forms.Form):
@@ -41,7 +52,7 @@ class AssistantForm(forms.Form):
 @login_required
 def assistant_home(request):
     pro_access = has_pro_access(request.user)
-    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and pro_access, "pro_access": pro_access})
+    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and pilot_ai_allowed(request.user), "pro_access": pro_access})
 
 
 @login_required
@@ -51,7 +62,7 @@ def assistant_tool(request, tool):
         raise Http404
     info = TOOLS[tool]
     pro_access = has_pro_access(request.user)
-    available = ai_available() and pro_access
+    available = ai_available() and pilot_ai_allowed(request.user)
     selected = request.GET.get("topic")
     initial = {"topic": selected if selected in info["topics"] else next(iter(info["topics"])), "mode": "guided"}
     form = AssistantForm(request.POST if request.method == "POST" else None, tool=tool, available=available, initial=initial)
@@ -65,8 +76,8 @@ def assistant_tool(request, tool):
                 context = "Áreas prioritarias registradas: " + ", ".join(f"{label} ({score}/10)" for score, label in assessment.priorities)
         try:
             if mode == "ai":
-                if not has_pro_access(request.user):
-                    raise AssistantUnavailable("Necesitas una membresía Pro activa para usar la IA.")
+                if not ai_available() or not pilot_ai_allowed(request.user):
+                    raise AssistantUnavailable("La IA está reservada a la cuenta de administración durante la prueba.")
                 reserve_usage(request.user.pk)
                 result = provider_response(tool, topic, query, context)
             else:
