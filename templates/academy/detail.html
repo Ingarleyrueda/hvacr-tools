@@ -1,27 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ mundo.name }} · HVACR Tools{% endblock %}
+{% block title %}{{ mundo.name }} · FUERA DE LA VAN{% endblock %}
 {% block content %}
-<p><a href="{% url 'academy:list' %}">← Academia</a></p>
-<h1>{{ mundo.name }}</h1>
-<p class="muted">{{ mundo.description }}</p>
-
-<div class="panel">
-  <h2>Lecciones</h2>
-  {% if lessons %}
-    <ol>
-      {% for lesson in lessons %}
-        <li><a href="{% url 'academy:lesson' mundo.slug lesson.id %}">{{ lesson.title }}</a></li>
-      {% endfor %}
-    </ol>
-  {% else %}
-    <p class="muted">Todavía no hay lecciones cargadas en este mundo.</p>
-  {% endif %}
+<header class="page-heading"><div><a href="{% url 'academy:list' %}">← Academia</a><h1>{{ mundo.name }}</h1><p class="muted">{{ description }}</p></div></header>
+<section class="hero assistant-hero"><h2>Mentoría 1 a 1 personalizada</h2><p>Trabaja directamente con Arley las necesidades de tu empresa en este mundo.</p>{% if program %}<strong>{{ program.get_tier_display }}</strong><p>Solicita una sesión según tu programa. Tu mentor verificará la disponibilidad y autorizará la coordinación.</p>{% else %}<div class="actions"><strong>$100 USD · 30 minutos por Zoom</strong></div>{% if booking_url %}<p>Reserva la sesión individual en Square. Si ya contrataste un programa, contacta al mentor para que lo active antes de reservar otra sesión.</p><a class="btn" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Reservar sesión individual en Square →</a>{% else %}<p>La reserva directa está pendiente. Puedes solicitar información abajo.</p>{% endif %}{% endif %}</section>
+<div class="business-layout">
+<section class="panel"><h2>Solicitar una sesión de este mundo</h2><p class="muted">{% if program %}Solicita la sesión incluida según tu programa. El mentor revisará la solicitud antes de coordinar.{% else %}Si ya contrataste un acompañamiento, pide al mentor que lo active en tu cuenta.{% endif %}</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn dark" type="submit">Enviar solicitud de sesión</button></form><p class="small muted">Enviar una solicitud no reserva automáticamente el horario ni confirma un pago. Retirarla aquí no cancela una reserva de Square. No incluyas datos confidenciales de tus clientes.</p></section>
+<aside><section class="panel"><h2>Mis solicitudes</h2>{% for item in requests %}<article class="assistant-history"><strong>{{ item.get_mode_display }}</strong><p>{{ item.goal }}</p><span class="badge">{{ item.get_status_display }}</span>{% if item.status == "approved" and program and item.assignment_id == program.pk and package_url %}<p><a class="btn dark" href="{{ package_url }}" target="_blank" rel="noopener noreferrer">Coordinar sesión incluida en Square</a></p>{% elif item.status == "approved" %}<p>Coordina el horario directamente con tu mentor.</p>{% endif %}{% if item.completed_on %}<p>Realizada el {{ item.completed_on|date:"d/m/Y" }}</p>{% endif %}{% if item.session_summary %}<p>{{ item.session_summary }}</p>{% endif %}{% if item.status == "pending" or item.status == "reviewed" or item.status == "approved" %}<form method="post" action="{% url 'academy:withdraw_request' item.pk %}">{% csrf_token %}<button class="btn outline small" type="submit">Retirar</button></form>{% endif %}</article>{% empty %}<p class="muted">Aún no tienes solicitudes para este mundo.</p>{% endfor %}</section>
+<section class="panel"><h2>Opciones de acompañamiento</h2><p>Sesión individual de 30 minutos o acompañamiento personalizado de seis meses.</p><a href="{% url 'memberships' %}">Comparar las modalidades →</a></section></aside>
 </div>
-
-{% if user.is_authenticated %}
-  <div class="note">
-    Ingreso registrado: <strong>{{ enrollment.started_at|date:"d/m/Y H:i" }}</strong>.
-    <a href="{% url 'academy:list' %}">Volver a los mundos</a>
-  </div>
-{% endif %}
+<section class="panel"><h2>Contenido de la academia</h2>{% if lessons %}<ol>{% for lesson in lessons %}<li><a href="{% url 'academy:lesson' mundo.slug lesson.pk %}">{{ lesson.title }}</a></li>{% endfor %}</ol>{% else %}<p class="muted">Los videos de este mundo están en desarrollo. Mientras tanto, puedes trabajar tus necesidades directamente en una sesión personalizada.</p>{% endif %}</section>
 {% endblock %}

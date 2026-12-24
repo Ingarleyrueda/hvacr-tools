@@ -1,3 +1,54 @@
-from django.shortcuts import render
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods
+from core.mentorship import can_mentor
+from .models import MembershipInterest
+from .access import active_subscription
+from academy.booking import booking_url
+from .programs import current_program
 
-# Create your views here.
+# User-confirmed offers. No checkout or automatic entitlement is enabled.
+TIERS = [
+    ("single", "Mentoría 1 a 1 personalizada", "$100 USD", ["30 minutos por Zoom", "Sesión enfocada en tu necesidad empresarial"]),
+    ("six_month", "Acompañamiento de 6 meses", "$3,000 USD", ["Mentorías 1 a 1 por mundo", "Acompañamiento durante seis meses", "Agenda según lo acordado con el mentor"]),
+    ("implementation", "Acompañamiento + implementación", "$12,000 USD", ["Acompañamiento durante seis meses", "Mentorías 1 a 1", "Oportunidad de visita presencial de tres días para implementación"]),
+]
+
+
+@require_http_methods(["GET", "POST"])
+def memberships(request):
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect("login")
+        action = request.POST.get("action")
+        tier = request.POST.get("tier")
+        if action == "interest" and tier in {item[0] for item in TIERS} and request.POST.get("consent") == "on":
+            MembershipInterest.objects.update_or_create(user=request.user, defaults={"tier": tier, "status": MembershipInterest.Status.PENDING})
+            messages.success(request, "Interés registrado. No se ha contratado ni cobrado nada.")
+        elif action == "withdraw":
+            MembershipInterest.objects.filter(user=request.user).update(status=MembershipInterest.Status.WITHDRAWN)
+            messages.success(request, "Solicitud de información retirada.")
+        else:
+            messages.error(request, "Selecciona un plan y confirma tu interés sin compromiso.")
+        return redirect("memberships")
+    interest = MembershipInterest.objects.filter(user=request.user).first() if request.user.is_authenticated else None
+    subscription = active_subscription(request.user) if request.user.is_authenticated else None
+    program = current_program(request.user)
+    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "program": program, "booking_url": booking_url() if not program else ""})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def membership_requests(request):
+    if not can_mentor(request.user):
+        raise PermissionDenied
+    if request.method == "POST":
+        pk = request.POST.get("id", "")
+        if pk.isdigit():
+            MembershipInterest.objects.filter(pk=int(pk), status=MembershipInterest.Status.PENDING).update(status=MembershipInterest.Status.REVIEWED)
+        return redirect("membership_requests")
+    page = Paginator(MembershipInterest.objects.exclude(status=MembershipInterest.Status.WITHDRAWN).select_related("user").order_by("-updated_at"), 25).get_page(request.GET.get("page"))
+    return render(request, "billing/membership_requests.html", {"page": page})

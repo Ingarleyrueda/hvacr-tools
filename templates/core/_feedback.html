@@ -1,0 +1,6 @@
+<section class="panel">
+<h2>Retroalimentación del mentor</h2>
+{% for item in plan.feedback.all %}
+<article class="commitment"><div><p class="small muted">{{ item.author.get_full_name|default:item.author.username|default:"Mentor" }} · {{ item.created_at|date:"d/m/Y H:i" }}</p><p>{{ item.message|linebreaksbr }}</p></div></article>
+{% empty %}<p class="muted">Aún no hay comentarios del mentor.</p>{% endfor %}
+</section>

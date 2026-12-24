@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Cotiza con Ganancia · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'dashboard' %}">← Mi empresa</a><h1>Cotiza con Ganancia</h1><p class="muted">Estima el precio mínimo que cubre tus costos y el margen de ganancia deseado.</p></div></header>
+<div class="business-layout">
+  <form method="post" class="panel" id="quote-form">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.name == "hourly_cost" %}<p class="muted small">Incluye salarios, cargas y gastos indirectos asignados por hora. Evita duplicarlos en otros costos.</p>{% endif %}</div>{% endfor %}
+    <button class="btn dark" type="submit">Calcular y guardar</button>
+  </form>
+  <aside class="panel preview">
+    <h2>Vista previa</h2>
+    <p class="muted">Precio de venta antes de impuestos</p><strong class="metric" id="quote-price">—</strong>
+    <div class="quote-breakdown"><div><p>Costos totales</p><strong id="quote-cost">—</strong></div><div><p>Ganancia estimada</p><strong id="quote-profit">—</strong></div></div>
+    <div class="margin-bar"><div id="cost-share"></div><div id="profit-share"></div></div>
+    <p class="small muted">Precio = costo total ÷ (1 − margen / 100). El margen se calcula sobre el precio de venta, no sobre el costo. La vista previa es aproximada; el cálculo guardado usa decimales.</p>
+    <p class="note">Incluye todos los costos antes de cotizar. No incluye impuestos de venta ni comisiones no ingresadas.</p>
+  </aside>
+</div>
+<section class="section-block"><h2>Cotizaciones guardadas</h2>
+  {% if history %}<div class="grid">{% for item in history %}<article class="card"><h3>{{ item.title }}</h3><p>{{ item.created_at|date:"d/m/Y H:i" }}</p><strong class="metric">$ {{ item.price|floatformat:2 }}</strong><p>Costo: $ {{ item.total_cost|floatformat:2 }} · Ganancia: $ {{ item.profit|floatformat:2 }}</p><p>Margen objetivo: {{ item.margin }}%</p></article>{% endfor %}</div>{% else %}<p class="muted">No hay cotizaciones guardadas.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/business.js' %}" defer></script>{% endblock %}

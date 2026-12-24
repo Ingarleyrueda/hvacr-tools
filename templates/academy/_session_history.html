@@ -1,0 +1,1 @@
+<article class="assistant-history"><strong>{{ item.mundo.name }}</strong> · <span class="badge">{{ item.get_status_display }}</span><p>{{ item.goal }}</p>{% if item.completed_on %}<p>Realizada el {{ item.completed_on|date:"d/m/Y" }}</p>{% endif %}{% if item.session_summary %}<p><strong>Resumen compartido:</strong> {{ item.session_summary }}</p>{% endif %}</article>

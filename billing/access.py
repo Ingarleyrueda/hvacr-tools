@@ -1,6 +1,7 @@
 from django.conf import settings
 
 from .models import Subscription
+from .programs import current_program
 
 
 def active_subscription(user):
@@ -14,4 +15,9 @@ def has_access(user):
         return True
     if settings.PILOT_ACCESS:
         return True
-    return active_subscription(user) is not None
+    program = current_program(user)
+    return bool(program and program.package) or active_subscription(user) is not None
+
+
+def has_assessment_access(user):
+    return has_access(user) or current_program(user) is not None

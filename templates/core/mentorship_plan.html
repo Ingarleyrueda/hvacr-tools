@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Plan de acción de 90 días · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'dashboard' %}">← Mi empresa</a><h1>Mi plan de 90 días</h1><p class="muted">Pon en práctica tu transformación empresarial semana a semana.</p></div></header>
+{% if plan %}
+<section class="hero plan-hero">
+  <p class="eyebrow">Semana {{ plan.current_week }} de 13 · {{ plan.start_date|date:"d/m/Y" }} — {{ plan.end_date|date:"d/m/Y" }}</p>
+  <h2>{{ plan.goal }}</h2>
+  <div class="score-display"><strong>{{ plan.progress }}%</strong><span>{{ completed_count }} de {{ task_count }} compromisos completados · {{ overdue_count }} vencidos</span></div>
+  <progress max="100" value="{{ plan.progress }}" aria-label="Avance del plan"></progress>
+</section>
+{% if plan.baseline %}<section class="panel"><h2>Tu punto de partida</h2><p>Termómetro inicial: <strong>{{ plan.baseline.average }}/10</strong> · {{ plan.baseline.status }}</p><p>Prioridades: {% for score, label in plan.baseline.priorities %}{{ label }} ({{ score }}/10){% if not forloop.last %} · {% endif %}{% endfor %}</p><a href="{% url 'assessment' %}">Actualizar mi diagnóstico →</a></section>{% else %}<section class="panel"><p>Este plan se inició sin diagnóstico previo. <a href="{% url 'assessment' %}">Completa el Termómetro Empresarial</a> para medir tu avance.</p></section>{% endif %}
+<div class="business-layout">
+  <section><h2>Ruta semanal</h2>{% include 'core/_plan_weeks.html' %}</section>
+  <aside>
+    <section class="panel"><h2>Nuevo compromiso</h2><form method="post" action="{% url 'add_commitment' %}">{% csrf_token %}{{ task_form.as_p }}<button class="btn dark" type="submit">Agregar compromiso</button></form></section>
+    <section class="panel"><h2>Mi meta</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn outline" type="submit">Actualizar meta</button></form></section>
+    {% include 'core/_feedback.html' %}
+  </aside>
+</div>
+{% include 'core/_comparison.html' %}
+{% else %}
+<div class="business-layout"><section class="panel"><h2>Define tu meta</h2>{% if assessment %}<p>Tu ruta comenzará trabajando tus dos áreas más débiles: {% for score, label in assessment.priorities %}<strong>{{ label }}</strong>{% if not forloop.last %} y {% endif %}{% endfor %}.</p>{% else %}<p>Inicia con una ruta sugerida o <a href="{% url 'assessment' %}">completa tu Termómetro</a> para personalizar las prioridades.</p>{% endif %}<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn dark" type="submit">Iniciar mi plan de 90 días</button></form></section>
+<section class="panel"><h2>Así avanzaremos</h2><p><strong>Días 1–30:</strong> diagnóstico, prioridades y primeros compromisos.</p><p><strong>Días 31–60:</strong> sistemas de ventas, operación y equipo.</p><p><strong>Días 61–90:</strong> delegación, resultados y próximo trimestre.</p></section></div>
+{% endif %}
+{% endblock %}

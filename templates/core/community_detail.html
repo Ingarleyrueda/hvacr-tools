@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} · Comunidad{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'community_home' %}">← Comunidad</a><h1>{{ post.title }}</h1><p class="muted">{{ post.display_name }} · {{ post.published_at|date:"d/m/Y" }}</p></div><span class="badge">{{ post.get_kind_display }}</span></header>
+<div class="business-layout">
+<section>
+<article class="panel"><p class="assistant-output">{{ post.body }}</p><div class="actions"><span>{{ reaction_count }} apoyo{{ reaction_count|pluralize }}</span>{% if post.user_id != user.pk %}<form method="post" action="{% url 'community_react' post.pk %}">{% csrf_token %}<button name="state" value="{% if reacted %}remove{% else %}add{% endif %}" class="btn {% if reacted %}outline{% else %}dark{% endif %}" type="submit">{% if reacted %}Quitar apoyo{% else %}Apoyar logro{% endif %}</button></form>{% endif %}</div></article>
+<section class="panel"><h2>Conversación</h2>{% for comment in page %}<article class="commitment"><div><strong>{{ comment.display_name }}</strong> <span class="small muted">{{ comment.created_at|date:"d/m/Y" }}</span>{% if comment.status == "pending" %}<span class="badge warn">Solo tú · pendiente</span>{% endif %}<p class="assistant-output">{{ comment.body }}</p></div>{% if comment.user_id == user.pk %}<form method="post" action="{% url 'community_withdraw_comment' comment.pk %}">{% csrf_token %}<button class="btn small outline">Retirar</button></form>{% endif %}</article>{% empty %}<p class="muted">Sin comentarios aprobados.</p>{% endfor %}
+<div class="actions">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Anterior</a>{% endif %}{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Siguiente</a>{% endif %}</div></section>
+<section class="panel"><h2>Compartir un comentario</h2><form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% if field.name == "consent" %}<div class="assistant-check">{{ field }}{{ field.label_tag }}{{ field.errors }}</div>{% else %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}<button class="btn dark" type="submit">Enviar a revisión</button></form></section>
+</section>
+<aside><section class="panel"><h2>Reportar contenido</h2><p class="muted">Si esta publicación o un comentario contiene información privada, contenido inseguro o no respeta la comunidad, avisa al mentor. Indica el comentario si aplica.</p><form action="{% url 'community_report' post.pk %}" method="post">{% csrf_token %}{{ report_form.as_p }}<button class="btn outline" type="submit">Enviar reporte privado</button></form></section></aside>
+</div>
+{% endblock %}

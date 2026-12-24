@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Seguimiento del estudiante · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'mentor_dashboard' %}">← Mis estudiantes</a><h1>{{ student.get_full_name|default:student.username }}</h1><p class="muted">{{ student.profile.business_name|default:"Sin empresa registrada" }}</p></div></header>
+<div class="business-layout section-block">
+<section class="panel"><h2>Programa del estudiante</h2><p>{{ student.username }}</p>
+{% if program %}<strong class="metric">{{ program.get_tier_display }}</strong><p><span class="badge">{{ program.status_label }}</span> · Desde {{ program.starts_on|date:"d/m/Y" }}{% if program.ends_on %} · Vence {{ program.ends_on|date:"d/m/Y" }}{% endif %}</p>{% else %}<p>Sin programa activo.</p>{% endif %}
+<form method="post">{% csrf_token %}{{ program_form.as_p }}<p class="small muted">Al asignar otro programa se cierra el anterior y se conserva su historial. Los acompañamientos vencen seis meses después del inicio.</p><button class="btn dark" name="action" value="program">Asignar programa verificado</button></form>
+{% if program_history %}<form method="post">{% csrf_token %}<button class="btn outline small" name="action" value="close_program">Cerrar programa abierto</button></form>{% endif %}
+</section>
+<section class="panel"><h2>Historial de programas</h2>{% for item in program_history %}<article class="assistant-history"><strong>{{ item.get_tier_display }}</strong><p>{{ item.status_label }} · {{ item.starts_on|date:"d/m/Y" }}{% if item.ends_on %} – {{ item.ends_on|date:"d/m/Y" }}{% endif %}</p><p class="small muted">Asignado {{ item.assigned_at|date:"d/m/Y" }} · {{ item.assigned_by|default:"Mentor" }}</p></article>{% empty %}<p>Aún no hay programas asignados.</p>{% endfor %}</section>
+</div>
+<section class="panel"><div class="section-heading"><h2>Historial de mentorías</h2><a class="btn outline" href="{% url 'academy:mentor_requests' %}?student={{ student.pk }}">Gestionar sesiones</a></div>{% for item in session_history %}{% include 'academy/_session_history.html' %}{% empty %}<p>Sin solicitudes ni sesiones registradas.</p>{% endfor %}</section>
+<div class="metric-grid section-block">
+<article class="card"><p>Termómetro reciente</p><strong class="metric">{% if assessments %}{{ assessments.0.average }}/10{% else %}—{% endif %}</strong></article>
+<article class="card"><p>Facturación reciente</p><strong class="metric">{% if latest_metric %}$ {{ latest_metric.revenue|floatformat:2 }}{% else %}—{% endif %}</strong></article>
+<article class="card"><p>Utilidad estimada</p><strong class="metric">{% if latest_metric %}$ {{ latest_metric.net_profit|floatformat:2 }}{% else %}—{% endif %}</strong></article>
+<article class="card"><p>Plan completado</p><strong class="metric">{% if plan %}{{ plan.progress }}%{% else %}—{% endif %}</strong></article>
+</div>
+{% include 'core/_comparison.html' %}
+<section class="panel"><h2>Historial de diagnósticos</h2>{% for assessment in assessments %}<p><strong>{{ assessment.created_at|date:"d/m/Y" }} · {{ assessment.average }}/10</strong> — {{ assessment.status }} · Prioridades: {% for score,label in assessment.priorities %}{{ label }} ({{ score }}) {% endfor %}</p>{% empty %}<p>Sin diagnósticos registrados.</p>{% endfor %}</section>
+{% if plan %}
+<section class="panel"><h2>{{ plan.goal }}</h2><p>Semana {{ plan.current_week }} de 13 · {{ completed_count }} de {{ task_count }} completos · {{ overdue_count }} vencidos</p><progress max="100" value="{{ plan.progress }}" aria-label="Avance del plan"></progress></section>
+<div class="business-layout">
+<section><h2>Compromisos semanales</h2>{% include 'core/_plan_weeks.html' with mentor_view=True %}</section>
+<aside>
+<section class="panel"><h2>Asignar compromiso</h2><form method="post">{% csrf_token %}{{ task_form.as_p }}<button class="btn dark" name="action" value="assign">Asignar</button></form></section>
+<section class="panel"><h2>Enviar retroalimentación</h2><form method="post">{% csrf_token %}{{ feedback_form.as_p }}<button class="btn dark" name="action" value="feedback">Enviar al estudiante</button></form></section>
+{% include 'core/_feedback.html' %}
+</aside>
+</div>
+{% else %}<section class="panel"><h2>Plan sin iniciar</h2><p>El estudiante debe iniciar su plan de 90 días antes de recibir compromisos y retroalimentación.</p></section>{% endif %}
+{% endblock %}

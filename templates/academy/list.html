@@ -1,16 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Academia · HVACR Tools{% endblock %}
+{% block title %}Academia · FUERA DE LA VAN{% endblock %}
 {% block content %}
-<h1>Academia · Técnico a Empresario</h1>
-<p class="muted">Seis mundos para pasar del diagnóstico técnico al negocio.</p>
-<div class="grid">
-  {% for mundo in mundos %}
-    <div class="card">
-      <div class="tiny muted">Mundo {{ mundo.order }}</div>
-      <h3>{{ mundo.name }}</h3>
-      <p>{{ mundo.description }}</p>
-      <a class="btn small dark" href="{% url 'academy:detail' mundo.slug %}">Abrir →</a>
-    </div>
-  {% endfor %}
-</div>
+<header class="page-heading"><div><p class="eyebrow">FUERA DE LA VAN</p><h1>Academia de Técnico a Empresario</h1><p class="muted">Elige el mundo que necesitas mejorar y solicita una sesión estratégica personalizada.</p></div><a class="btn outline" href="{% url 'memberships' %}">Ver acompañamientos</a></header>
+{% if priorities %}<section class="panel"><h2>Sesiones recomendadas para ti</h2><p class="muted">Basadas en tus dos áreas de menor puntuación del último Termómetro Empresarial.</p><div class="two-col">{% for score,mundo in priorities %}<article class="card"><span class="badge warn">{{ score }}/10</span><h3>{{ mundo.name }}</h3><a class="btn dark" href="{% url 'academy:detail' mundo.slug %}">Solicitar sesión →</a></article>{% endfor %}</div></section>{% endif %}
+<section class="section-block"><div class="section-heading"><div><h2>Los seis mundos</h2><p class="muted">La mentoría 1 a 1 está disponible mientras se desarrollan los videos.</p></div></div>
+<div class="grid">{% for mundo in mundos %}<article class="card"><h3>{{ mundo.name }}</h3><p>{{ mundo.session_description }}</p><a class="btn dark" href="{% url 'academy:detail' mundo.slug %}">Ver sesión y solicitar →</a></article>{% empty %}<p class="muted">La academia se está preparando.</p>{% endfor %}</div></section>
 {% endblock %}

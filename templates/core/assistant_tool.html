@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ info.title }} · FUERA DE LA VAN{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'assistant_home' %}">← Asistentes</a><h1>{{ info.title }}</h1><p class="muted">{{ info.description }}</p></div><span class="badge {% if not available %}warn{% endif %}">{% if available %}IA disponible{% else %}Guía local gratuita{% endif %}</span></header>
+<div class="business-layout">
+<section class="panel">
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    <div class="field">{{ form.topic.label_tag }}{{ form.topic }}{{ form.topic.errors }}</div>
+    {% if tool == 'sales' %}<div class="scenario" aria-live="polite" id="sales-scenario">{% for key, value in topics %}<p data-scenario="{{ key }}" {% if key != form.topic.value %}hidden{% endif %}><strong>Cliente:</strong> {{ value.1 }}</p>{% endfor %}</div>{% endif %}
+    <div class="field">{{ form.query.label_tag }}{{ form.query }}{{ form.query.errors }}<p class="small muted">No incluyas datos personales, credenciales, direcciones ni información confidencial de clientes.</p></div>
+    {% if form.context %}<div class="assistant-check">{{ form.context }}{{ form.context.label_tag }}{{ form.context.errors }}</div>{% endif %}
+    {% if available %}<fieldset><legend>{{ form.mode.label }}</legend>{{ form.mode }}{{ form.mode.errors }}</fieldset><div class="assistant-check">{{ form.consent }}{{ form.consent.label_tag }}{{ form.consent.errors }}</div>{% else %}<input type="hidden" name="mode" value="guided"><p class="muted">Resultado: guía educativa basada en el tema; no interpreta el texto con IA.</p>{{ form.mode.errors }}{% endif %}
+    <button class="btn dark" type="submit">Generar {% if available %}respuesta{% else %}guía{% endif %}</button>
+  </form>
+</section>
+<aside>
+<section class="panel"><h2>Cómo usarlo</h2>
+{% if tool == 'coach' %}<p>Elige un área, describe un reto y transforma la orientación en un compromiso en tu plan.</p><a href="{% url 'mentorship_plan' %}">Abrir mi plan →</a>
+{% elif tool == 'diagnosis' %}<p>Reúne observaciones verificables. No realices pruebas peligrosas, reparaciones ni intervenciones siguiendo una respuesta automática.</p><a href="{% url 'diagnosis:new' %}">Abrir diagnóstico guiado →</a>
+{% elif tool == 'sales' %}<p>Responde al escenario como lo harías con un cliente. En modo local usa la rúbrica para autoevaluarte; con IA conectada recibirás retroalimentación generada.</p>
+{% else %}<p>Completa los marcadores del borrador y solicita revisión del responsable antes de convertirlo en un procedimiento oficial.</p>{% endif %}
+</section>
+<section class="panel"><h2>Mis consultas recientes</h2>{% for item in history %}<article class="assistant-history"><a href="{% url 'assistant_result' item.pk %}">{{ item.query|truncatechars:65 }}</a><p class="small muted">{{ item.created_at|date:"d/m/Y H:i" }} · {{ item.get_mode_display }}</p></article>{% empty %}<p class="muted">Todavía no hay consultas.</p>{% endfor %}</section>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/assistant.js' %}" defer></script>{% endblock %}
