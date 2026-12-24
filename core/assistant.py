@@ -144,7 +144,42 @@ def provider_response(tool, topic, query, context=""):
         if not result or body.get("status") != "completed":
             raise AssistantUnavailable("No se recibió una respuesta completa. Usa la guía local o intenta más tarde.")
         return result[:12000]
-    except (HTTPError, URLError, TimeoutError, ValueError, TypeError, KeyError) as exc:
+    except HTTPError as exc:
+        # Record only a numeric status and explicitly approved provider codes.
+        # Never log raw provider messages, request bodies, headers or credentials.
+        allowed_codes = {
+            "invalid_api_key", "insufficient_quota", "billing_hard_limit_reached",
+            "rate_limit_exceeded", "model_not_found", "unsupported_parameter",
+            "unsupported_value", "invalid_request_error", "permission_denied",
+            "invalid_model", "access_denied", "organization_verification_required",
+        }
+        code = "unknown"
+        try:
+            error = json.loads(exc.read(8192)).get("error", {})
+            candidate = error.get("code") if isinstance(error, dict) else None
+            if isinstance(candidate, str) and candidate in allowed_codes:
+                code = candidate
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        finally:
+            exc.close()
+        logger.warning("Assistant provider request failed (HTTP %s, code=%s)", exc.code, code)
+        if code in {"insufficient_quota", "billing_hard_limit_reached"}:
+            message = "OpenAI no tiene saldo de API disponible o alcanzó su límite de facturación. Revisa Billing en OpenAI."
+        elif code == "invalid_api_key" or exc.code == 401:
+            message = "OpenAI rechazó la clave de API. Revisa o reemplaza la clave en Render."
+        elif code in {"model_not_found", "invalid_model"} or exc.code == 404:
+            message = "El modelo de IA configurado no está disponible para este proyecto de OpenAI."
+        elif code in {"permission_denied", "access_denied", "organization_verification_required"} or exc.code == 403:
+            message = "El proyecto o la clave de OpenAI no tiene permiso para esta consulta. Revisa sus permisos."
+        elif exc.code == 429:
+            message = "OpenAI limitó temporalmente las consultas o alcanzó su cuota. Revisa el uso antes de reintentar."
+        elif exc.code == 400:
+            message = "OpenAI no aceptó la configuración de la consulta. El administrador puede revisar el diagnóstico."
+        else:
+            message = "OpenAI no respondió correctamente. Intenta más tarde o usa la guía local."
+        raise AssistantUnavailable(message) from None
+    except (URLError, TimeoutError, ValueError, TypeError, KeyError) as exc:
         logger.warning("Assistant provider request failed (%s)", type(exc).__name__)
         raise AssistantUnavailable("No pudimos consultar la IA. No se generó una respuesta. Puedes usar la guía local.") from None
 
