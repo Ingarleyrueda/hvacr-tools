@@ -79,7 +79,7 @@ class MentoringBookingTests(TestCase):
         page = self.client.get(reverse("memberships"))
         for price in ("$100 USD", "$3,000 USD", "$12,000 USD"):
             self.assertContains(page, price)
-        self.assertNotContains(page, "$29 USD")
+        self.assertContains(page, "$29 USD/mes")
         self.assertContains(page, "30 minutos")
         self.assertContains(page, SQUARE_SINGLE_URL)
         self.assertNotContains(page, SQUARE_PACKAGE_URL)

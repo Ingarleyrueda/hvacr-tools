@@ -105,3 +105,48 @@ class ProgramTests(TestCase):
         self.client.post(reverse("memberships"),{"action":"interest","tier":"six_month","consent":"on"})
         self.assertTrue(MembershipInterest.objects.exists())
         self.assertIsNone(current_program(self.student))
+
+
+@override_settings(PILOT_ACCESS=False)
+class ProMembershipTests(TestCase):
+    def setUp(self):
+        from .models import Plan
+        self.user = User.objects.create_user("pro-demo@example.com")
+        self.mentor = User.objects.create_user("pro-mentor@example.com", is_staff=True)
+        self.plan = Plan.objects.create(code="mensual", name="Pro", price_usd=29)
+        self.client.force_login(self.user)
+
+    def test_expired_and_canceled_are_not_pro(self):
+        from .access import has_pro_access
+        now = timezone.now()
+        item = Subscription.objects.create(user=self.user, plan=self.plan, provider_subscription_id="test", status="active", current_period_start=now-timedelta(days=2), current_period_end=now-timedelta(days=1))
+        self.assertFalse(has_pro_access(self.user))
+        item.current_period_end = now+timedelta(days=28)
+        item.save()
+        self.assertTrue(has_pro_access(self.user))
+        item.status = "canceled"
+        item.save()
+        self.assertFalse(has_pro_access(self.user))
+        item.status = "active"
+        item.current_period_start = now+timedelta(days=1)
+        item.save()
+        self.assertFalse(has_pro_access(self.user))
+        item.current_period_start = None
+        item.save()
+        self.assertFalse(has_pro_access(self.user))
+
+    def test_included_in_six_month_program_not_single(self):
+        from .access import has_pro_access
+        assign_program(self.user, self.mentor, "single", timezone.localdate())
+        self.assertFalse(has_pro_access(self.user))
+        assign_program(self.user, self.mentor, "six_month", timezone.localdate())
+        self.assertTrue(has_pro_access(self.user))
+        assign_program(self.user, self.mentor, "implementation", timezone.localdate())
+        self.assertTrue(has_pro_access(self.user))
+
+    def test_display_price_no_checkout(self):
+        response = self.client.get(reverse("memberships"))
+        self.assertContains(response, "$29 USD/mes")
+        self.assertContains(response, "La compra y renovación automática aún no están habilitadas")
+        self.assertFalse(Subscription.objects.exists())
+        self.assertFalse(PaymentEvent.objects.exists())

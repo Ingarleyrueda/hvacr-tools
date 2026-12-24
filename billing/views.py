@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 from core.mentorship import can_mentor
 from .models import MembershipInterest
-from .access import active_subscription
+from .access import active_subscription, has_pro_access, PRO_PRICE_USD, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from academy.booking import booking_url
 from .programs import current_program
 
@@ -37,7 +37,7 @@ def memberships(request):
     interest = MembershipInterest.objects.filter(user=request.user).first() if request.user.is_authenticated else None
     subscription = active_subscription(request.user) if request.user.is_authenticated else None
     program = current_program(request.user)
-    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "program": program, "booking_url": booking_url() if not program else ""})
+    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "program": program, "booking_url": booking_url() if not program else "", "pro_access": has_pro_access(request.user), "pro_price": PRO_PRICE_USD, "pro_monthly_limit": PRO_MONTHLY_AI_LIMIT, "pro_daily_limit": PRO_DAILY_AI_LIMIT})
 
 
 @login_required

@@ -81,9 +81,11 @@ class BusinessWorkspaceTests(TestCase):
         self.assertNotContains(self.client.get(reverse("dashboard")), "24.500")
 
     @override_settings(PILOT_ACCESS=False)
-    def test_inactive_user_cannot_save(self):
-        self.assertRedirects(self.client.post(reverse("assessment"), self.assessment), reverse("dashboard"))
-        self.assertEqual(BusinessAssessment.objects.count(), 0)
+    def test_free_user_can_save_assessment_but_not_quote(self):
+        self.assertRedirects(self.client.post(reverse("assessment"), self.assessment), reverse("assessment"))
+        self.assertEqual(BusinessAssessment.objects.count(), 1)
+        self.assertRedirects(self.client.post(reverse("quote"), self.quote), reverse("dashboard"))
+        self.assertFalse(BusinessQuote.objects.exists())
 
     def test_public_signup_cannot_choose_admin(self):
         self.client.logout()
@@ -258,6 +260,13 @@ class AssistantWorkspaceTests(TestCase):
                 self.assertEqual(AssistantRun.objects.count(), 0)
                 provider.assert_not_called()
 
+    def test_free_user_cannot_request_paid_ai_even_in_pilot(self):
+        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response") as provider:
+            self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            provider.assert_not_called()
+            self.assertFalse(AssistantRun.objects.exists())
+            self.assertFalse(AssistantQuota.objects.exists())
+
     def test_history_ownership_and_deletion(self):
         self.post_tool("coach", "team", "PRIVATE_TEST_NOTE")
         item = AssistantRun.objects.get()
@@ -271,21 +280,50 @@ class AssistantWorkspaceTests(TestCase):
         self.assertFalse(AssistantRun.objects.exists())
 
     def test_ai_requires_consent_and_reserves_usage(self):
-        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response", return_value="Respuesta ficticia de prueba") as provider:
+        self.student.is_staff = True
+        self.student.save(update_fields=["is_staff"])
+        with patch.dict("os.environ", {"FDLV_AI_PILOT_USERNAME": self.student.username}), patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response", return_value="Respuesta ficticia de prueba") as provider:
             self.assertEqual(self.post_tool("coach", "team", mode="ai").status_code, 200)
             provider.assert_not_called()
-            self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 302)
-            self.assertEqual(AssistantRun.objects.get().mode, "ai")
-            self.assertEqual(AssistantQuota.objects.count(), 3)
-            provider.assert_called_once()
+            for tool, topic in (("coach", "team"), ("diagnosis", "cooler"), ("sales", "price"), ("sop", "intake")):
+                self.assertEqual(self.post_tool(tool, topic, mode="ai", consent="on").status_code, 302)
+            self.assertEqual(AssistantRun.objects.filter(mode="ai").count(), 4)
+            self.assertEqual(AssistantQuota.objects.count(), 5)
+            self.assertEqual(provider.call_count, 4)
+
+    def test_pilot_denies_other_staff_and_unconfigured_admin(self):
+        self.student.is_staff = True
+        self.student.save(update_fields=["is_staff"])
+        self.other.is_staff = True
+        self.other.save(update_fields=["is_staff"])
+        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response") as provider:
+            with patch.dict("os.environ", {"FDLV_AI_PILOT_USERNAME": ""}):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            with patch.dict("os.environ", {"FDLV_AI_PILOT_USERNAME": self.other.username}):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            provider.assert_not_called()
+            self.assertFalse(AssistantRun.objects.exists())
+            self.assertFalse(AssistantQuota.objects.exists())
+
+    def test_pilot_lifetime_cap(self):
+        AssistantQuota.objects.create(key="pilot-lifetime:v1", count=50)
+        with self.assertRaises(AssistantLimit):
+            reserve_usage(self.student.pk)
+        self.assertEqual(AssistantQuota.objects.count(), 1)
 
     def test_quota_independent_of_history(self):
-        for i in range(3):
+        for i in range(10):
             reserve_usage(self.student.pk)
         with self.assertRaises(AssistantLimit):
             reserve_usage(self.student.pk)
         reserve_usage(self.other.pk)
-        self.assertEqual(AssistantQuota.objects.get(key=f"day:{timezone.localdate():%Y-%m-%d}").count, 4)
+        self.assertEqual(AssistantQuota.objects.get(key=f"day:{timezone.localdate():%Y-%m-%d}").count, 11)
+
+    def test_monthly_quota_cannot_be_bypassed_by_history(self):
+        AssistantQuota.objects.create(key=f"user-month:{self.student.pk}:{timezone.localdate():%Y-%m}", count=100)
+        with self.assertRaises(AssistantLimit):
+            reserve_usage(self.student.pk)
+        self.assertFalse(AssistantRun.objects.exists())
 
     def test_provider_format_and_errors(self):
         class FakeResponse:
@@ -308,8 +346,8 @@ class AssistantWorkspaceTests(TestCase):
         self.assertFalse(AssistantRun.objects.exists())
 
     @override_settings(PILOT_ACCESS=False)
-    def test_access_required(self):
-        self.assertRedirects(self.client.get(reverse("assistant_home")), reverse("dashboard"))
+    def test_free_guide_access_without_pilot(self):
+        self.assertEqual(self.client.get(reverse("assistant_home")).status_code, 200)
         self.client.logout()
         self.assertEqual(self.client.get(reverse("assistant_home")).status_code, 302)
 

@@ -1,3 +1,5 @@
+import os
+
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -6,9 +8,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from billing.access import has_access
+from billing.access import has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from .assistant import TOOLS, ai_available, guided_response, provider_response, reserve_usage, AssistantLimit, AssistantUnavailable
 from .models import AssistantRun, BusinessAssessment
+
+
+def pilot_ai_allowed(user):
+    """Fail closed: only the explicitly named active administrator can use paid IA."""
+    username = os.getenv("FDLV_AI_PILOT_USERNAME", "").strip()
+    return bool(
+        username and user.is_authenticated and user.is_active and user.is_staff
+        and user.get_username() == username and has_pro_access(user)
+    )
 
 
 class AssistantForm(forms.Form):
@@ -40,20 +51,18 @@ class AssistantForm(forms.Form):
 
 @login_required
 def assistant_home(request):
-    if not has_access(request.user):
-        return redirect("dashboard")
-    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available()})
+    pro_access = has_pro_access(request.user)
+    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and pilot_ai_allowed(request.user), "pro_access": pro_access})
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def assistant_tool(request, tool):
-    if not has_access(request.user):
-        return redirect("dashboard")
     if tool not in TOOLS:
         raise Http404
     info = TOOLS[tool]
-    available = ai_available()
+    pro_access = has_pro_access(request.user)
+    available = ai_available() and pilot_ai_allowed(request.user)
     selected = request.GET.get("topic")
     initial = {"topic": selected if selected in info["topics"] else next(iter(info["topics"])), "mode": "guided"}
     form = AssistantForm(request.POST if request.method == "POST" else None, tool=tool, available=available, initial=initial)
@@ -67,6 +76,8 @@ def assistant_tool(request, tool):
                 context = "Áreas prioritarias registradas: " + ", ".join(f"{label} ({score}/10)" for score, label in assessment.priorities)
         try:
             if mode == "ai":
+                if not ai_available() or not pilot_ai_allowed(request.user):
+                    raise AssistantUnavailable("La IA está reservada a la cuenta de administración durante la prueba.")
                 reserve_usage(request.user.pk)
                 result = provider_response(tool, topic, query, context)
             else:
@@ -77,14 +88,12 @@ def assistant_tool(request, tool):
             return redirect("assistant_result", run_id=item.pk)
         except (AssistantLimit, AssistantUnavailable) as exc:
             form.add_error(None, str(exc))
-    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available,
+    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available, "pro_access": pro_access, "monthly_limit": PRO_MONTHLY_AI_LIMIT, "daily_limit": PRO_DAILY_AI_LIMIT,
         "history": AssistantRun.objects.filter(user=request.user, tool=tool)[:10]})
 
 
 @login_required
 def assistant_result(request, run_id):
-    if not has_access(request.user):
-        return redirect("dashboard")
     item = get_object_or_404(AssistantRun, pk=run_id, user=request.user)
     if item.tool not in TOOLS:
         raise Http404
@@ -95,8 +104,6 @@ def assistant_result(request, run_id):
 @login_required
 @require_POST
 def assistant_delete(request, run_id):
-    if not has_access(request.user):
-        return redirect("dashboard")
     item = get_object_or_404(AssistantRun, pk=run_id, user=request.user)
     tool = item.tool
     item.delete()
