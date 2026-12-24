@@ -21,7 +21,6 @@
           {% if user.is_superuser or user.is_staff and perms.core.view_mentorshipplan and perms.core.change_mentorshipplan %}<a href="{% url 'mentor_dashboard' %}">Panel del mentor</a>{% endif %}
           <a href="{% url 'calculators:list' %}">Calculadoras</a>
           <a href="{% url 'diagnosis:new' %}">Diagnóstico</a>
-          <a href="{% url 'parts:search' %}">Partes</a>
           <a href="{% url 'academy:list' %}">Academia</a>
           <form action="{% url 'logout' %}" method="post" style="margin:0">
             {% csrf_token %}<button class="btn small secondary" type="submit">Salir</button>
