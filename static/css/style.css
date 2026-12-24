@@ -46,13 +46,19 @@ a { color: var(--brand-dark); }
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  flex-shrink: 0;
   color: white;
   font-weight: 800;
   text-decoration: none;
   font-size: 1.1rem;
 }
 
-.brand span { color: var(--accent); }
+.brand-mark { display: block; width: 40px; height: 40px; flex: 0 0 40px; }
+.brand .brand-name { color: white; line-height: 1.25; }
+.brand-name > span { color: var(--accent); }
 
 .nav nav {
   display: flex;
