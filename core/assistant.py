@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 from .models import AssistantQuota
+from billing.access import PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,8 @@ def reserve_usage(user_id):
     specs = [
         (f"month:{today:%Y-%m}", 200),
         (f"day:{today:%Y-%m-%d}", 25),
-        (f"user:{user_id}:{today:%Y-%m-%d}", 3),
+        (f"user-month:{user_id}:{today:%Y-%m}", PRO_MONTHLY_AI_LIMIT),
+        (f"user:{user_id}:{today:%Y-%m-%d}", PRO_DAILY_AI_LIMIT),
     ]
     # All three counters are locked in the same order before any request leaves the server.
     with transaction.atomic():
