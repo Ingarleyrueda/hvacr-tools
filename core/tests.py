@@ -280,16 +280,36 @@ class AssistantWorkspaceTests(TestCase):
         self.assertFalse(AssistantRun.objects.exists())
 
     def test_ai_requires_consent_and_reserves_usage(self):
-        from billing.models import Plan, Subscription
-        plan = Plan.objects.create(code="mensual", name="Pro", price_usd=29)
-        Subscription.objects.create(user=self.student, plan=plan, status="active", provider_subscription_id="test-sub", current_period_start=timezone.now()-timedelta(days=1), current_period_end=timezone.now()+timedelta(days=29))
-        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response", return_value="Respuesta ficticia de prueba") as provider:
+        self.student.is_staff = True
+        self.student.save(update_fields=["is_staff"])
+        with patch.dict("os.environ", {"FDLV_AI_PILOT_USERNAME": self.student.username}), patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response", return_value="Respuesta ficticia de prueba") as provider:
             self.assertEqual(self.post_tool("coach", "team", mode="ai").status_code, 200)
             provider.assert_not_called()
-            self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 302)
-            self.assertEqual(AssistantRun.objects.get().mode, "ai")
-            self.assertEqual(AssistantQuota.objects.count(), 4)
-            provider.assert_called_once()
+            for tool, topic in (("coach", "team"), ("diagnosis", "cooler"), ("sales", "price"), ("sop", "intake")):
+                self.assertEqual(self.post_tool(tool, topic, mode="ai", consent="on").status_code, 302)
+            self.assertEqual(AssistantRun.objects.filter(mode="ai").count(), 4)
+            self.assertEqual(AssistantQuota.objects.count(), 5)
+            self.assertEqual(provider.call_count, 4)
+
+    def test_pilot_denies_other_staff_and_unconfigured_admin(self):
+        self.student.is_staff = True
+        self.student.save(update_fields=["is_staff"])
+        self.other.is_staff = True
+        self.other.save(update_fields=["is_staff"])
+        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response") as provider:
+            with patch.dict("os.environ", {"FDLV_AI_PILOT_USERNAME": ""}):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            with patch.dict("os.environ", {"FDLV_AI_PILOT_USERNAME": self.other.username}):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            provider.assert_not_called()
+            self.assertFalse(AssistantRun.objects.exists())
+            self.assertFalse(AssistantQuota.objects.exists())
+
+    def test_pilot_lifetime_cap(self):
+        AssistantQuota.objects.create(key="pilot-lifetime:v1", count=50)
+        with self.assertRaises(AssistantLimit):
+            reserve_usage(self.student.pk)
+        self.assertEqual(AssistantQuota.objects.count(), 1)
 
     def test_quota_independent_of_history(self):
         for i in range(10):
