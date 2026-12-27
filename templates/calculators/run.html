@@ -1,53 +1,48 @@
 {% extends "base.html" %}
-{% load calc_extras %}
+{% load calc_extras l10n %}
 {% block title %}{{ calc.name }} · Ignición HVAC/R{% endblock %}
 {% block content %}
-<p><a href="{% url 'calculators:list' %}">← Volver a calculadoras</a></p>
-<h1>{{ calc.name }}</h1>
-<p class="muted">{{ calc.short }}</p>
-
+<header class="page-heading"><div><a href="{% url 'calculators:list' %}">← Todas las calculadoras</a><p class="eyebrow">Ignición FREE{% if calc.world %} · {{ calc.world }}{% endif %}</p><h1>{{ calc.name }}</h1><p class="muted">{{ calc.short }}</p></div></header>
 {% if errors %}
-  <div class="errors"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+  <div class="errors" role="alert"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
 {% endif %}
-
-<form method="post" class="panel">
+<div class="business-layout">
+<form method="post" class="panel" action="{% url 'calculators:run' calc.slug %}">
   {% csrf_token %}
+  <div class="section-heading"><h2>Tus datos</h2><a class="btn small outline" href="?ejemplo=1">Cargar ejemplo</a></div>
+  {% if example %}<p class="note">Ejemplo ilustrativo. Ajusta los valores a tu negocio antes de calcular y guardar.</p>{% endif %}
   {% for field in calc.inputs %}
     <div class="field">
       <label for="{{ field.name }}">{{ field.label }}</label>
       {% if field.choices %}
-        <select name="{{ field.name }}" id="{{ field.name }}">
-          <option value="">Elegí una opción</option>
+        <select name="{{ field.name }}" id="{{ field.name }}" required>
+          <option value="">Elige una opción</option>
           {% for choice in field.choices %}
             <option value="{{ choice }}" {% if raw|get_value:field.name == choice %}selected{% endif %}>{{ choice }}</option>
           {% endfor %}
         </select>
       {% else %}
-        <input type="number" step="{{ field.step|default:'1' }}" name="{{ field.name }}" id="{{ field.name }}" value="{{ raw|get_value:field.name }}" placeholder="{{ field.placeholder|default:'' }}">
+        <input type="number" step="{{ field.step|default:'1' }}" min="{{ field.min|unlocalize }}" {% if field.max %}max="{{ field.max|unlocalize }}"{% endif %} name="{{ field.name }}" id="{{ field.name }}" value="{{ raw|get_value:field.name }}" placeholder="{{ field.placeholder|default:'' }}" {% if field.help %}aria-describedby="help-{{ field.name }}"{% endif %} required>
       {% endif %}
+      {% if field.help %}<p id="help-{{ field.name }}" class="small muted">{{ field.help }}</p>{% endif %}
     </div>
   {% endfor %}
-  <button class="btn" type="submit">Calcular</button>
+  <div class="actions"><button class="btn" type="submit">Calcular y guardar</button><a class="btn outline" href="{% url 'calculators:run' calc.slug %}">Limpiar</a></div>
 </form>
-
-{% if results %}
-  <div class="result">
-    <h2>Resultado</h2>
-    <p class="big">{% for key, value in results.items %}{{ value }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
-  </div>
-{% endif %}
-
-{% if calc.assumptions %}
-  <div class="panel">
-    <h2>Supuestos</h2>
-    <ul>{% for item in calc.assumptions %}<li>{{ item }}</li>{% endfor %}</ul>
-  </div>
-{% endif %}
-
-{% if calc.warnings %}
-  <div class="note danger">
-    <strong>Importante:</strong>
-    <ul>{% for item in calc.warnings %}<li>{{ item }}</li>{% endfor %}</ul>
-  </div>
+<aside class="panel preview" aria-live="polite">
+  <h2>Tu resultado</h2>
+  {% if rows %}
+    <p class="muted small">Cálculo guardado en tu cuenta.</p>
+    <div class="calculator-results">{% for row in rows %}<div class="calculator-result"><p>{{ row.label }}</p>{% if row.numeric %}<strong class="{% if forloop.first %}metric{% endif %}">{{ row.value|floatformat:row.places }} <small>{{ row.unit }}</small></strong>{% else %}<p>{{ row.value }}</p>{% endif %}</div>{% endfor %}</div>
+    {% if calc.next_step %}<div class="note"><strong>Tu siguiente paso</strong><p>{{ calc.next_step }}</p><a class="btn dark small" href="{% url calc.next_route %}">{{ calc.next_label }}</a></div>{% endif %}
+  {% else %}
+    <p>Completa los datos y calcula para ver el resultado.</p>
+  {% endif %}
+  {% if calc.assumptions %}<h3>Cómo se calcula</h3><ul>{% for item in calc.assumptions %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+  {% if calc.warnings %}<div class="note"><strong>Ten en cuenta</strong><ul>{% for item in calc.warnings %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+</aside>
+</div>
+{% if history %}
+<section class="section-block"><h2>Mis últimos cálculos</h2><div class="grid">{% for item in history %}<article class="card"><p class="muted small">{{ item.date|date:"d/m/Y H:i" }}</p>{% for row in item.rows %}<p>{{ row.label }}: {% if row.numeric %}<strong>{{ row.value|floatformat:row.places }} {{ row.unit }}</strong>{% else %}{{ row.value }}{% endif %}</p>{% endfor %}</article>{% endfor %}</div></section>
 {% endif %}
 {% endblock %}
