@@ -1,11 +1,16 @@
+from importlib import import_module
+from types import SimpleNamespace
+from django.apps import apps
+from django.db import connection
+from django.core.management import call_command
 from django.contrib.auth.models import User, Permission
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from core.models import BusinessAssessment
 from billing.programs import assign_program
 from django.utils import timezone
-from .models import BookingConfiguration, Mundo, Lesson, MentoringRequest
-from .booking import SQUARE_CATALOGUE_URL, SQUARE_SINGLE_URL, SQUARE_PACKAGE_URL
+from .models import BookingConfiguration, Mundo, Lesson, MentoringRequest, Enrollment
+from .booking import SQUARE_CATALOGUE_URL, SQUARE_SINGLE_URL, SQUARE_PACKAGE_URL, WORLDS
 
 
 @override_settings(PILOT_ACCESS=True)
@@ -83,3 +88,33 @@ class MentoringBookingTests(TestCase):
         self.assertContains(page, "30 minutos")
         self.assertContains(page, SQUARE_SINGLE_URL)
         self.assertNotContains(page, SQUARE_PACKAGE_URL)
+
+
+class WorldPromiseTests(TestCase):
+    def test_alignment_preserves_records_and_public_promises(self):
+        user = User.objects.create_user("worlds@example.com")
+        legacy = Mundo.objects.create(slug="termostato", name="Título anterior", description="Configuración del termostato", order=1)
+        existing_pk = legacy.pk
+        lesson = Lesson.objects.create(mundo=legacy, title="Material existente", content="Contenido")
+        enrollment = Enrollment.objects.create(user=user, mundo=legacy)
+        request = MentoringRequest.objects.create(user=user, mundo=legacy, goal="Planificar", mode="single")
+        migration = import_module("academy.migrations.0004_align_business_worlds")
+        migration.align_worlds(apps, SimpleNamespace(connection=connection))
+        call_command("seed_data")
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.pk, existing_pk)
+        self.assertEqual(legacy.name, WORLDS["termostato"][0])
+        self.assertTrue(Lesson.objects.filter(pk=lesson.pk, mundo=legacy).exists())
+        self.assertTrue(Enrollment.objects.filter(pk=enrollment.pk, mundo=legacy).exists())
+        self.assertTrue(MentoringRequest.objects.filter(pk=request.pk, mundo=legacy).exists())
+        self.assertEqual(Mundo.objects.count(), 6)
+        home = self.client.get(reverse("home"))
+        academy = self.client.get(reverse("academy:list"))
+        self.client.force_login(user)
+        for slug, (name, description, _) in WORLDS.items():
+            detail = self.client.get(reverse("academy:detail", args=[slug]))
+            for page in (home, academy, detail):
+                self.assertContains(page, name)
+                self.assertContains(page, description)
+        self.assertNotContains(home, "Configuración del termostato")
+        self.assertNotContains(home, "Sistemas Técnicos")
