@@ -24,7 +24,7 @@ def build_checklist(session):
     if "no_enfria" in symptoms:
         items += [
             "Revisar el equipo exterior: ventilador, compresor y protecciones.",
-            "Verificar saldo/superconductividad y subcool con la escala y el flujo correctos.",
+            "Revisar los datos de sobrecalentamiento y subenfriamiento, si fueron tomados por personal autorizado, con las referencias del fabricante.",
             "Comprobar el flujo de aire, limpieza de serpentines y válvula de inversión si aplica.",
         ]
 
@@ -37,7 +37,7 @@ def build_checklist(session):
 
     if "fugas" in symptoms:
         items += [
-            "Buscar fugas con detección adecuada y no ventiar refrigerante al ambiente.",
+            "Buscar fugas con detección adecuada y no ventear refrigerante al ambiente.",
             "Asegurar recuperación y recarga por personal certificado.",
             "Registrar la cantidad estimada y el mantenimiento antes de recargar.",
         ]
@@ -74,3 +74,4 @@ def build_checklist(session):
             "Escalar al técnico responsable si el hallazgo exige refacción, gas o trabajo eléctrico especial.",
         ],
     }
+
