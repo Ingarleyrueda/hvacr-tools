@@ -1,5 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 
+from .business import BUSINESS_TOOLS
+
 
 def _decimal(value):
     return Decimal(str(value))
@@ -78,15 +80,15 @@ REGISTRY = [
     {
         "slug": "carga-estimada-area",
         "name": "Estimación exploratoria de carga por área",
-        "short": "Cribado rápido con área, alto y ocupantes. No es un cálculo de diseño.",
+        "short": "Estimación orientativa por superficie y ocupantes. No es un cálculo de diseño.",
         "inputs": [
             {"name": "area_sqft", "label": "Superficie (ft²)", "min": 0, "step": "1", "placeholder": "500"},
             {"name": "ceiling_ft", "label": "Altura del techo (ft)", "min": 0, "step": "0.5", "placeholder": "9"},
-            {"name": "occupants", "label": "Cantidad de personas", "min": 0, "step": "1", "placeholder": "2"},
+            {"name": "occupants", "label": "Cantidad de personas", "min": 0, "step": "1", "integer": True, "placeholder": "2"},
         ],
         "assumptions": [
             "Estimación de cribado: 25 BTU/h por ft² y 400 BTU/h por persona.",
-            "No considera claraboyas, aislamiento, orientación, equipo interno ni climatología.",
+            "La altura se registra como contexto pero no interviene en esta fórmula simplificada. No considera aislamiento, orientación, equipo interno ni clima.",
         ],
         "warnings": [
             "No sustituye Manual J/S/D ni un cálculo de ingeniería.",
@@ -114,4 +116,15 @@ REGISTRY = [
     },
 ]
 
+TECHNICAL_OUTPUTS = {
+    "cfm-requerido": [("cfm", "Caudal de aire estimado", "CFM", 1)],
+    "toneladas-desde-btu": [("tons", "Capacidad equivalente", "TR", 2), ("btu_h", "Carga", "BTU/h", 0)],
+    "carga-estimada-area": [("btu_h", "Carga exploratoria total", "BTU/h", 0), ("tons", "Equivalencia orientativa", "TR", 2), ("area_btu", "Componente por área", "BTU/h", 0), ("occupants_btu", "Componente por ocupantes", "BTU/h", 0)],
+    "carga-refrigerante": [("message", "Importante", "", None), ("initial_charge", "Carga inicial", "", None), ("line_set", "Longitud de línea", "", None), ("verification", "Verificación", "", None)],
+}
+for item in REGISTRY:
+    item["category"] = "technical"
+    item["outputs"] = TECHNICAL_OUTPUTS[item["slug"]]
+REGISTRY = BUSINESS_TOOLS + REGISTRY
 BY_SLUG = {item["slug"]: item for item in REGISTRY}
+
