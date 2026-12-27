@@ -20,22 +20,27 @@ class TechnicalGuideTests(TestCase):
         value.update(kwargs)
         return value
 
-    def test_all_free_routes(self):
-        response = self.client.get(reverse("diagnosis:guide_list"))
-        self.assertContains(response, "Superheat y Subcooling")
-        self.assertContains(self.client.get(reverse("funnel_tools")), reverse("diagnosis:guide_list"))
+    def test_retired_guides_hidden_and_no_new_records(self):
+        hub = reverse("funnel_tools")
+        catalog = reverse("diagnosis:guide_list")
+        self.assertRedirects(self.client.get(catalog), hub)
+        for route in (hub, reverse("dashboard"), reverse("calculators:list")):
+            self.assertNotContains(self.client.get(route), catalog)
         for guide in GUIDES:
             url = reverse("diagnosis:guide_run", args=[guide["slug"]])
-            self.assertContains(response, url)
-            self.assertContains(self.client.get(url), guide["title"])
+            self.assertRedirects(self.client.get(url), hub)
+            self.assertRedirects(self.client.post(url, self.data()), hub)
+        self.assertFalse(TechnicalGuideRun.objects.exists())
         self.client.logout()
-        self.assertEqual(self.client.get(reverse("diagnosis:guide_list")).status_code, 302)
+        self.assertEqual(self.client.get(catalog).status_code, 302)
 
     def test_save_resume_and_progress(self):
-        url = reverse("diagnosis:guide_run", args=["walk-in-cooler"])
-        response = self.client.post(url, self.data(check_0="observed", check_1="issue", check_2="na"))
-        run = TechnicalGuideRun.objects.get(user=self.student)
+        run = TechnicalGuideRun.objects.create(user=self.student, guide_slug="walk-in-cooler")
         detail = reverse("diagnosis:guide_edit", args=[run.guide_slug, run.pk])
+        response = self.client.post(detail, self.data(check_0="observed", check_1="issue", check_2="na"))
+        run.refresh_from_db()
+        self.assertContains(self.client.get(reverse("funnel_tools")), reverse("diagnosis:guide_list"))
+        self.assertContains(self.client.get(reverse("diagnosis:guide_list")), detail)
         self.assertRedirects(response, detail)
         page = self.client.get(detail)
         self.assertContains(page, "Lecturas pendientes")
@@ -53,7 +58,8 @@ class TechnicalGuideTests(TestCase):
         edit = reverse("diagnosis:guide_edit", args=[run.guide_slug, run.pk])
         delete = reverse("diagnosis:guide_delete", args=[run.guide_slug, run.pk])
         self.client.force_login(self.other)
-        self.assertNotContains(self.client.get(reverse("diagnosis:guide_list")), "PRIVATE DEMO")
+        self.assertRedirects(self.client.get(reverse("diagnosis:guide_list")), reverse("funnel_tools"))
+        self.assertNotContains(self.client.get(reverse("funnel_tools")), "PRIVATE DEMO")
         self.assertEqual(self.client.get(edit).status_code, 404)
         self.assertEqual(self.client.post(edit, self.data()).status_code, 404)
         self.assertEqual(self.client.post(delete, {"confirm":"yes"}).status_code, 404)
@@ -61,14 +67,17 @@ class TechnicalGuideTests(TestCase):
         self.assertEqual(self.client.get(delete).status_code, 405)
         self.client.post(delete)
         self.assertTrue(TechnicalGuideRun.objects.exists())
-        self.assertRedirects(self.client.post(delete, {"confirm":"yes"}), reverse("diagnosis:guide_list"))
+        self.assertRedirects(self.client.post(delete, {"confirm":"yes"}), reverse("diagnosis:guide_list"), target_status_code=302)
         self.assertFalse(TechnicalGuideRun.objects.exists())
 
     def test_invalid_submission(self):
-        path = reverse("diagnosis:guide_run", args=["rtu"])
+        run = TechnicalGuideRun.objects.create(user=self.student, guide_slug="rtu")
+        path = reverse("diagnosis:guide_edit", args=[run.guide_slug, run.pk])
         self.assertEqual(self.client.post(path, self.data(check_0="invented")).status_code, 200)
         self.assertEqual(self.client.post(path, self.data(observations="a"*1801)).status_code, 200)
-        self.assertFalse(TechnicalGuideRun.objects.exists())
+        run.refresh_from_db()
+        self.assertEqual(run.observations, "")
+        self.assertEqual(run.checks, {})
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.student)
         self.assertEqual(client.post(path, self.data()).status_code, 403)

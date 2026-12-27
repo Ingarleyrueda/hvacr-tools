@@ -60,7 +60,7 @@ WORLDS = [
         ],
         "example_action": "Probar el proceso con una solicitud real y corregir un paso.",
         "example_evidence": "Checklist revisado y resultado de la prueba documentado.",
-        "tool": ("diagnosis:guide_list", "", "Guías técnicas por equipo"),
+        "tool": ("calculators:run", "recupera-tiempo", "Simula el tiempo que puedes recuperar"),
     },
     {
         "slug": "finanzas", "world": "Mundo Finanzas", "title": "Revisa la rentabilidad de un servicio",

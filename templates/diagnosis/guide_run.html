@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ guide.title }} · Ignición HVAC/R{% endblock %}
 {% block content %}
-<header class="page-heading"><div><a href="{% url 'diagnosis:guide_list' %}">← Guías técnicas</a><p class="eyebrow">Ignición FREE · {{ guide.category }}</p><h1>{{ guide.title }}</h1><p class="muted">{{ guide.focus }}</p></div>{% if run.pk %}<a class="btn outline" href="{% url 'diagnosis:guide_run' guide.slug %}">Nuevo registro</a>{% endif %}</header>
+<header class="page-heading"><div><a href="{% url 'diagnosis:guide_list' %}">← Registros anteriores</a><p class="eyebrow">Ignición FREE · {{ guide.category }}</p><h1>{{ guide.title }}</h1><p class="muted">{{ guide.focus }}</p></div></header>
 <div class="note danger"><strong>Seguridad primero</strong><p>Si detectas un riesgo, detén la intervención y aléjate a una zona segura. El control de energías peligrosas, trabajos eléctricos, combustión, refrigerantes y altura requieren autorización, capacitación y el procedimiento aplicable. Nunca puentes protecciones ni retires guardas para completar esta guía.</p>{% if guide.slug == "furnace" %}<p>Ante olor a gas, evacúa sin tocar interruptores y llama a emergencias o a la compañía de gas desde un lugar seguro. Si suena una alarma de monóxido de carbono, sal al aire libre y llama a emergencias (911 en EE. UU.). No regreses hasta que la autoridad lo autorice.</p>{% endif %}</div>
 <div class="business-layout">
 <form method="post" class="panel" id="technical-guide-form">

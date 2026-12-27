@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .guides import BY_SLUG, GUIDES, SAFETY_LINKS, STATUS, summarize
+from .guides import BY_SLUG, SAFETY_LINKS, STATUS, summarize
 from .models import TechnicalGuideRun
 
 
@@ -35,9 +35,11 @@ class GuideForm(forms.ModelForm):
 @login_required
 @require_GET
 def guide_list(request):
-    runs = TechnicalGuideRun.objects.filter(user=request.user)[:10]
+    runs = TechnicalGuideRun.objects.filter(user=request.user, guide_slug__in=BY_SLUG)
     history = [{"run": run, "title": BY_SLUG[run.guide_slug]["title"]} for run in runs if run.guide_slug in BY_SLUG]
-    return render(request, "diagnosis/guide_list.html", {"guides": GUIDES, "history": history})
+    if not history:
+        return redirect("funnel_tools")
+    return render(request, "diagnosis/guide_list.html", {"history": history})
 
 
 @never_cache
@@ -47,7 +49,10 @@ def guide_run(request, slug, pk=None):
     guide = BY_SLUG.get(slug)
     if guide is None:
         raise Http404
-    run = get_object_or_404(TechnicalGuideRun, pk=pk, user=request.user, guide_slug=slug) if pk else TechnicalGuideRun(user=request.user, guide_slug=slug)
+    # Retire new technical guides without deleting saved student records.
+    if pk is None:
+        return redirect("funnel_tools")
+    run = get_object_or_404(TechnicalGuideRun, pk=pk, user=request.user, guide_slug=slug)
     form = GuideForm(request.POST if request.method == "POST" else None, instance=run, guide=guide)
     if request.method == "POST" and form.is_valid():
         item = form.save()
