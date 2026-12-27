@@ -6,7 +6,7 @@
 <div class="business-layout">
   <form method="post" class="panel" id="quote-form">
     {% csrf_token %}{{ form.non_field_errors }}
-    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.name == "hourly_cost" %}<p class="muted small">Incluye salarios, cargas y gastos indirectos asignados por hora. Evita duplicarlos en otros costos.</p>{% endif %}</div>{% endfor %}
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.name == "hourly_cost" %}<p class="muted small">Incluye salarios, cargas y gastos indirectos asignados por hora. Evita duplicarlos en otros costos. <a href="{% url 'calculators:run' 'costo-hora-real' %}">¿No conoces tu costo real por hora? Calcúlalo aquí.</a></p>{% endif %}</div>{% endfor %}
     <button class="btn dark" type="submit">Calcular y guardar</button>
   </form>
   <aside class="panel preview">
@@ -23,3 +23,4 @@
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/business.js' %}" defer></script>{% endblock %}
+
