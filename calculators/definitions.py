@@ -67,8 +67,8 @@ REGISTRY = [
         "assumptions": ["Superheat = temperatura de succión menos saturación de vapor. Subcooling = saturación de líquido menos temperatura de líquido.", "Las cuatro temperaturas deben estar en °F y corresponder a datos comparables del equipo; la herramienta no convierte presiones ni incorpora tablas P/T."],
         "warnings": ["Ejemplo educativo 55/40 y 100/90: no son valores objetivo universales. Verifica cualquier resultado, en especial diferencias negativas, y compara con las especificaciones del equipo.", "No permite determinar carga, ajustar una válvula ni diagnosticar una falla. No aplica al lado de alta de un ciclo transcrítico sin condensación.", "La toma de presiones e intervención en refrigeración requieren personal autorizado y, cuando corresponda, certificación EPA."],
         "references": [("Copeland · Refrigerantes con glide, dew y bubble", "https://e360blog.copeland.com/refrigeration-basics-understanding-refrigerants-with-glide/"), ("EPA · Certificación de técnicos", "https://www.epa.gov/section608/section-608-technician-certification-requirements")],
-        "next_step": "Registra las condiciones y las mediciones verificadas en la guía específica del equipo; consulta el manual antes de concluir.",
-        "next_route": "diagnosis:guide_list", "next_label": "Abrir guías técnicas",
+        "next_step": "Registra las condiciones y las mediciones verificadas en tu documentación de servicio; consulta el manual antes de concluir.",
+        "next_route": "calculators:list", "next_label": "Volver a calculadoras",
         "compute": calc_superheat_subcool,
     },
     {
