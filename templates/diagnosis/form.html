@@ -2,7 +2,7 @@
 {% load calc_extras %}
 {% block title %}Diagnóstico guiado · Ignición HVAC/R{% endblock %}
 {% block content %}
-<h1>Diagnóstico guiado</h1>
+<h1>Diagnóstico guiado</h1><p><a class="btn dark" href="{% url 'diagnosis:guide_list' %}">Explorar guías específicas por equipo</a></p>
 <p class="muted">Registrá el equipo y los síntomas para recibir un checklist de verificación. No es un diagnóstico automático definitivo.</p>
 
 {% if errors %}
@@ -70,3 +70,4 @@
   <button class="btn" type="submit">Generar checklist</button>
 </form>
 {% endblock %}
+
