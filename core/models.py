@@ -301,3 +301,20 @@ class ProspectProfile(models.Model):
     class Meta:
         ordering = ["-created_at", "-pk"]
 
+
+
+class BusinessWorksheet(models.Model):
+    """One editable, private FREE worksheet per user and world."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="business_worksheets")
+    world = models.SlugField(max_length=40)
+    answers = models.JSONField(default=dict)
+    action = models.CharField(max_length=300)
+    due_on = models.DateField()
+    evidence = models.CharField(max_length=500)
+    completed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "world"], name="unique_business_worksheet")]
+        ordering = ["-updated_at", "-pk"]
