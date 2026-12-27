@@ -33,6 +33,7 @@
     {% endif %}
     <button class="btn" type="submit">Crear cuenta</button>
   </form>
-  <p class="muted small" style="margin-top:1rem">¿Ya tienes cuenta? <a href="{% url 'login' %}">Entrar</a></p>
+  <p class="muted small" style="margin-top:1rem">¿Ya tienes cuenta? <a href="{% url 'login' %}{% url 'lead_profile' as profile_url %}{% if request.GET.next == profile_url %}?next={{ profile_url|urlencode }}{% endif %}">Entrar</a></p>
 </div>
 {% endblock %}
+
