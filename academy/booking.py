@@ -11,13 +11,14 @@ SQUARE_CATALOGUE_URL = "https://app.squareup.com/appointments/book/borkmw1zckelh
 SQUARE_SINGLE_URL = "https://book.squareup.com/appointments/borkmw1zckelhs/location/L7N2CW03APK4K/services/GIH4UWMOD36EN3CZ2QRIUFSN"
 SQUARE_PACKAGE_URL = "https://book.squareup.com/appointments/borkmw1zckelhs/location/L7N2CW03APK4K/services/SJZZH3TG5NIY4CLUOB5OH2T6"
 
+# Canonical names and business outcomes. Keep legacy slugs for existing links and records.
 WORLDS = {
-    "termostato": ("Mentalidad empresarial", "Define visión, objetivos y hábitos de dirección. Identifica qué debes cambiar para pasar de técnico a empresario.", "mindset"),
-    "maquina-cierres": ("Ventas y cierres", "Estructura tu proceso comercial, seguimiento de cotizaciones, manejo de objeciones y cierre.", "sales"),
-    "iman-clientes": ("Marketing y adquisición de clientes", "Identifica tu cliente ideal, posicionamiento y canales de atracción medibles.", "marketing"),
-    "sistemas-tecnicos": ("Sistemas técnicos", "Documenta estándares de servicio y procedimientos para mejorar calidad y reducir dependencia del dueño.", "technical"),
-    "dinero-rentabilidad": ("Operaciones y finanzas", "Revisa tus costos, precios, márgenes, indicadores y decisiones de rentabilidad.", "operations"),
-    "equipo-delegacion": ("Equipo y delegación", "Define roles, responsabilidades, contratación y procesos que se puedan delegar con calidad.", "team"),
+    "termostato": ("Mundo 1 — Termostato", "Deja de pensar como técnico autoempleado: toma el control de tu tiempo, tus metas y las decisiones de tu empresa.", "mindset"),
+    "maquina-cierres": ("Mundo 2 — Máquina de Cierres", "Convierte cotizaciones en ventas rentables, maneja objeciones y aprende a cerrar sin competir solo por precio.", "sales"),
+    "iman-clientes": ("Mundo 3 — Marketing", "Construye una estrategia para atraer a tus clientes ideales de forma constante, sin depender exclusivamente de los referidos.", "marketing"),
+    "sistemas-tecnicos": ("Mundo 4 — Operaciones", "Crea procesos y sistemas para que tu empresa opere con calidad sin depender de tu presencia en cada servicio.", "technical"),
+    "dinero-rentabilidad": ("Mundo 5 — Finanzas", "Conoce tus utilidades reales, fija precios rentables y controla tu flujo de caja para crecer con claridad financiera.", "operations"),
+    "equipo-delegacion": ("Mundo 6 — Equipo", "Construye un equipo con roles claros, aprende a contratar y delegar sin perder el control ni la calidad.", "team"),
 }
 
 
