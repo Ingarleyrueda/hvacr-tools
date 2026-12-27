@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Prospectos · Ignición HVAC/R{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">Acceso del mentor</p><h1>Prospectos</h1><p class="muted">Conoce la situación de cada persona y actualiza su seguimiento. Solo confirma citas y sesiones que hayan ocurrido realmente.</p></div><a class="btn secondary" href="{% url 'mentor_dashboard' %}">Mis estudiantes</a></header>
+<div class="metric-grid">
+ <article class="card"><p>Registrados en el embudo</p><strong class="metric">{{ total }}</strong></article>
+ <article class="card"><p>Perfil completado</p><strong class="metric">{{ completed }}</strong></article>
+ <article class="card"><p>Estado: cita confirmada</p><strong class="metric">{{ confirmed }}</strong></article>
+ <article class="card"><p>Estado: sesión realizada</p><strong class="metric">{{ attended }}</strong></article>
+</div>
+<section class="panel section-block">
+ <form method="get"><div class="field"><label for="q">Buscar por nombre o correo</label><input id="q" name="q" value="{{ query }}" type="search"></div>
+ <div class="grid">{% for field, choices, value in filter_data %}<div class="field"><label for="filter-{{ field }}">{% if field == 'stage' %}Estado{% elif field == 'role' %}Situación{% elif field == 'revenue' %}Facturación{% else %}Reto{% endif %}</label><select id="filter-{{ field }}" name="{{ field }}"><option value="">Todos</option>{% for key, label in choices %}<option value="{{ key }}" {% if key == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>{% endfor %}</div><div class="actions"><button class="btn dark" type="submit">Filtrar</button><a href="{% url 'mentor_prospects' %}">Limpiar filtros</a></div></form>
+ <p class="muted">{{ page.paginator.count }} resultados</p>
+ <div class="table-scroll"><table><thead><tr><th>Prospecto</th><th>Perfil empresarial</th><th>Meta y reto</th><th>Termómetro</th><th>Seguimiento manual</th></tr></thead><tbody>
+ {% for lead in page %}<tr>
+ <td><strong>{{ lead.user.get_full_name|default:lead.user.username }}</strong><br><span class="small">{{ lead.user.email|default:lead.user.username }}</span><br><span class="muted small">{{ lead.created_at|date:"d/m/Y" }}</span>{% if lead.contact_opt_in and lead.whatsapp %}<br><span class="small">WhatsApp autorizado: {{ lead.whatsapp }}</span>{% endif %}</td>
+ <td>{% if lead.completed_at %}{{ lead.get_role_display }}<br>{{ lead.get_revenue_display }}<br>{{ lead.get_team_display }}{% else %}<span class="muted">Pendiente</span>{% endif %}</td>
+ <td>{% if lead.completed_at %}<strong>{{ lead.get_challenge_display }}</strong><p style="overflow-wrap:anywhere">{{ lead.goal }}</p>{% else %}—{% endif %}</td>
+ <td>{% if lead.latest_assessment %}{{ lead.latest_assessment.average }}/10<br>{{ lead.latest_assessment.status }}{% else %}Sin evaluación{% endif %}</td>
+ <td><form method="post" action="{% url 'prospect_stage' lead.pk %}">{% csrf_token %}<label class="small" for="stage-{{ lead.pk }}">Estado</label><select id="stage-{{ lead.pk }}" name="stage">{% for key, label in stages %}<option value="{{ key }}" {% if key == lead.stage %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn small dark" type="submit">Guardar</button></form></td>
+ </tr>{% empty %}<tr><td colspan="5">No hay prospectos con estos filtros.</td></tr>{% endfor %}
+ </tbody></table></div>
+ <div class="actions pagination">{% if page.has_previous %}<a href="?{{ params }}&amp;page={{ page.previous_page_number }}">← Anterior</a>{% endif %}<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?{{ params }}&amp;page={{ page.next_page_number }}">Siguiente →</a>{% endif %}</div>
+</section>
+{% endblock %}

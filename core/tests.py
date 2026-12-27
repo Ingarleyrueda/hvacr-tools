@@ -81,11 +81,12 @@ class BusinessWorkspaceTests(TestCase):
         self.assertNotContains(self.client.get(reverse("dashboard")), "24.500")
 
     @override_settings(PILOT_ACCESS=False)
-    def test_free_user_can_save_assessment_but_not_quote(self):
+    def test_free_user_can_save_assessment_and_quote(self):
         self.assertRedirects(self.client.post(reverse("assessment"), self.assessment), reverse("assessment"))
         self.assertEqual(BusinessAssessment.objects.count(), 1)
-        self.assertRedirects(self.client.post(reverse("quote"), self.quote), reverse("dashboard"))
-        self.assertFalse(BusinessQuote.objects.exists())
+        self.assertRedirects(self.client.post(reverse("quote"), self.quote), reverse("quote"))
+        self.assertEqual(BusinessQuote.objects.count(), 1)
+        self.assertRedirects(self.client.get(reverse("metrics")), reverse("dashboard"))
 
     def test_public_signup_cannot_choose_admin(self):
         self.client.logout()
@@ -475,3 +476,4 @@ class CommunityWorkspaceTests(TestCase):
         self.client.post(reverse("memberships"),{"action":"interest","tier":"implementation","consent":"on"})
         self.assertTrue(MembershipInterest.objects.exists())
         self.assertRedirects(self.client.get(reverse("community_home")),reverse("dashboard"))
+

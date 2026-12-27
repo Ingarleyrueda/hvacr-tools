@@ -243,3 +243,61 @@ class CommunityReport(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["post", "reporter"], name="unique_community_report")]
         ordering = ["-created_at"]
+
+
+class ProspectProfile(models.Model):
+    class Role(models.TextChoices):
+        EMPLOYEE = "employee", "Empleado"
+        INDEPENDENT = "independent", "Independiente"
+        OWNER = "owner", "Dueño de empresa"
+
+    class Revenue(models.TextChoices):
+        NOT_APPLICABLE = "na", "No aplica / aún no facturo"
+        UNDER_5K = "under5k", "Menos de $5,000"
+        FIVE_TO_10K = "5to10k", "$5,000 a menos de $10,000"
+        TEN_TO_25K = "10to25k", "$10,000 a menos de $25,000"
+        TWENTYFIVE_TO_50K = "25to50k", "$25,000 a menos de $50,000"
+        FIFTY_PLUS = "50plus", "$50,000 o más"
+        PRIVATE = "private", "Prefiero no responder"
+
+    class Team(models.TextChoices):
+        SOLO = "solo", "Trabajo solo"
+        SMALL = "1to2", "1 a 2 colaboradores"
+        MEDIUM = "3to5", "3 a 5 colaboradores"
+        LARGE = "6plus", "6 o más colaboradores"
+        NA = "na", "No aplica"
+
+    class Challenge(models.TextChoices):
+        MINDSET = "mindset", "Mentalidad y organización personal"
+        TECHNICAL = "technical", "Dominio técnico"
+        SALES = "sales", "Ventas y cotizaciones"
+        MARKETING = "marketing", "Conseguir clientes"
+        OPERATIONS = "operations", "Operaciones y delegación"
+        FINANCE = "finance", "Rentabilidad y finanzas"
+        TEAM = "team", "Construir equipo"
+        OTHER = "other", "Otro"
+
+    class Stage(models.TextChoices):
+        NEW = "new", "Nuevo"
+        PROFILE = "profile", "Perfil completado"
+        INTERESTED = "interested", "Interesado en sesión"
+        CONFIRMED = "confirmed", "Cita confirmada"
+        ATTENDED = "attended", "Sesión realizada"
+        CLIENT = "client", "Cliente"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="prospect_profile")
+    role = models.CharField("¿Cuál es tu situación actual?", max_length=16, choices=Role.choices, blank=True)
+    revenue = models.CharField("Facturación mensual promedio (últimos 3 meses, USD)", max_length=16, choices=Revenue.choices, blank=True)
+    team = models.CharField("¿Cuántos colaboradores tienes?", max_length=12, choices=Team.choices, blank=True)
+    challenge = models.CharField("¿Qué dificultad quieres resolver primero?", max_length=16, choices=Challenge.choices, blank=True)
+    goal = models.CharField("¿Qué quieres lograr en los próximos 6 meses?", max_length=500, blank=True)
+    whatsapp = models.CharField("WhatsApp con código de país (opcional)", max_length=30, blank=True)
+    contact_opt_in = models.BooleanField("Acepto que el equipo me contacte por WhatsApp sobre mi diagnóstico o las opciones de mentoría.", default=False)
+    stage = models.CharField(max_length=16, choices=Stage.choices, default=Stage.NEW, db_index=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+

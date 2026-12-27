@@ -6,7 +6,7 @@
   <h1>Construye un negocio HVAC/R que funcione más allá de tus propias manos.</h1>
   <p>Diagnostica, cotiza con ganancia y mide el progreso de tu empresa con las herramientas de la academia.</p>
   <div class="actions">
-    {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Mi empresa</a>{% else %}<a class="btn" href="{% url 'signup' %}">Crear cuenta</a>{% endif %}
+    {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Mi empresa</a>{% else %}<a class="btn" href="{% url 'funnel_start' %}">Empieza gratis</a>{% endif %}
     <a class="btn secondary" href="{% url 'academy:list' %}">Explorar la academia</a>
   </div>
 </section>
@@ -48,3 +48,4 @@
 </section>
 {% if pilot_access %}<div class="note">Modo piloto: acceso habilitado para usuarios registrados.</div>{% endif %}
 {% endblock %}
+

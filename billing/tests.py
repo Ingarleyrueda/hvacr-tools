@@ -48,15 +48,19 @@ class ProgramTests(TestCase):
 
     def test_calendar_and_access(self):
         self.assertEqual(six_month_end(date(2026,8,31)),date(2027,2,28))
-        self.assertRedirects(self.client.get(reverse("quote")),reverse("dashboard"))
+        self.assertEqual(self.client.get(reverse("quote")).status_code,200)
+        self.assertRedirects(self.client.get(reverse("metrics")),reverse("dashboard"))
         self.assignment("single")
         self.assertEqual(self.client.get(reverse("assessment")).status_code,200)
-        self.assertRedirects(self.client.get(reverse("quote")),reverse("dashboard"))
+        self.assertEqual(self.client.get(reverse("quote")).status_code,200)
+        self.assertRedirects(self.client.get(reverse("metrics")),reverse("dashboard"))
         self.assignment("six_month")
         self.assertEqual(self.client.get(reverse("quote")).status_code,200)
+        self.assertEqual(self.client.get(reverse("metrics")).status_code,200)
         self.assignment("six_month", date(2020,1,1))
         self.assertIsNone(current_program(self.student))
-        self.assertRedirects(self.client.get(reverse("quote")),reverse("dashboard"))
+        self.assertEqual(self.client.get(reverse("quote")).status_code,200)
+        self.assertRedirects(self.client.get(reverse("metrics")),reverse("dashboard"))
 
     def test_package_link_only_after_approval_and_active(self):
         data={"mode":"package","goal":"Gestionar equipo"}
@@ -150,3 +154,4 @@ class ProMembershipTests(TestCase):
         self.assertContains(response, "La compra y renovación automática aún no están habilitadas")
         self.assertFalse(Subscription.objects.exists())
         self.assertFalse(PaymentEvent.objects.exists())
+
