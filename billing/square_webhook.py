@@ -1,3 +1,4 @@
+"""Authenticate Square events before recording them. Entitlements remain closed."""
 import base64
 import hashlib
 import hmac
@@ -11,41 +12,50 @@ from django.views.decorators.http import require_POST
 from .models import PaymentEvent
 
 
-def verify_signature(secret, transport_url, body, signature):
-    if not secret or not signature:
+def verify_signature(secret, notification_url, body, signature):
+    if not secret or not notification_url or not signature:
         return False
-    payload = (transport_url + body).encode("utf-8")
+    if not isinstance(body, bytes):
+        return False
+    payload = notification_url.encode("utf-8") + body
     expected = base64.b64encode(hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).digest()).decode("utf-8")
-    return hmac.compare_digest(expected, signature)
+    return hmac.compare_digest(expected.encode("ascii"), signature.encode("utf-8"))
 
 
 @csrf_exempt
 @require_POST
 def square_webhook(request):
+    # Use the exact Square-registered URL; do not trust a proxy or request Host header.
     secret = os.getenv("SQUARE_WEBHOOK_SIGNATURE_KEY", "")
-    signature = request.headers.get("Square-Signature", "")
-    body = request.body.decode("utf-8")
-
-    if not verify_signature(secret, request.build_absolute_uri(request.path), body, signature):
+    url = os.getenv("SQUARE_WEBHOOK_NOTIFICATION_URL", "")
+    merchant = os.getenv("SQUARE_MERCHANT_ID", "")
+    signature = request.headers.get("x-square-hmacsha256-signature", "")
+    body = request.body
+    if not merchant or not verify_signature(secret, url, body, signature):
         return HttpResponse(status=403)
-
+    if len(body) > 256000:
+        return HttpResponse(status=413)
     try:
         event = json.loads(body)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+    if not isinstance(event, dict) or event.get("merchant_id") != merchant:
+        return HttpResponse(status=403)
+    event_id = event.get("event_id")
+    event_type = event.get("type", "")
+    if not isinstance(event_id, str) or not event_id or len(event_id) > 120 or not isinstance(event_type, str) or len(event_type) > 120:
         return HttpResponse(status=400)
 
-    event_id = event.get("event_id") or event.get("id")
-    if not event_id:
-        return HttpResponse(status=400)
-
-    # TODO: map Square subscription/payment objects to Subscription and update access.
-    # Store every event first; access changes only after the mapping is validated.
+    # Keep only important routing metadata, not customer/payment details.
+    data = event.get("data")
+    object_id = data.get("id", "") if isinstance(data, dict) else ""
     PaymentEvent.objects.get_or_create(
         provider="square",
         event_id=event_id,
         defaults={
-            "event_type": event.get("type", ""),
-            "payload": event,
+            "event_type": event_type,
+            "payload": {"merchant_id": merchant, "object_id": object_id if isinstance(object_id, str) else ""},
         },
     )
-    return JsonResponse({"status": "accepted"})
+    # Receipt does not grant Pro: checkout ownership and verified settlement must be implemented next.
+    return JsonResponse({"status": "received", "access_changed": False})
