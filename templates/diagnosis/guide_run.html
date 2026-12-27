@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ guide.title }} · Ignición HVAC/R{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'diagnosis:guide_list' %}">← Guías técnicas</a><p class="eyebrow">Ignición FREE · {{ guide.category }}</p><h1>{{ guide.title }}</h1><p class="muted">{{ guide.focus }}</p></div>{% if run.pk %}<a class="btn outline" href="{% url 'diagnosis:guide_run' guide.slug %}">Nuevo registro</a>{% endif %}</header>
+<div class="note danger"><strong>Seguridad primero</strong><p>Si detectas un riesgo, detén la intervención y aléjate a una zona segura. El control de energías peligrosas, trabajos eléctricos, combustión, refrigerantes y altura requieren autorización, capacitación y el procedimiento aplicable. Nunca puentes protecciones ni retires guardas para completar esta guía.</p>{% if guide.slug == "furnace" %}<p>Ante olor a gas, evacúa sin tocar interruptores y llama a emergencias o a la compañía de gas desde un lugar seguro. Si suena una alarma de monóxido de carbono, sal al aire libre y llama a emergencias (911 en EE. UU.). No regreses hasta que la autoridad lo autorice.</p>{% endif %}</div>
+<div class="business-layout">
+<form method="post" class="panel" id="technical-guide-form">
+  {% csrf_token %}{{ form.non_field_errors }}
+  <div class="field">{{ form.equipment.label_tag }}{{ form.equipment }}{{ form.equipment.errors }}<p class="muted small">Opcional. No ingreses nombres de clientes, direcciones ni datos personales.</p></div>
+  <div class="field">{{ form.safety.label_tag }}{{ form.safety }}{{ form.safety.errors }}</div>
+  <div class="note danger" id="guide-stop" {% if not summary.stop %}hidden{% endif %}><strong>Detén el trabajo y escala la situación.</strong> Guarda únicamente lo ya observado desde un lugar seguro. {{ guide.handoff }}</div>
+  <h2>Checklist de observaciones</h2>
+  {% for field in step_fields %}<article class="guide-step"><div class="field">{{ field.label_tag }}<p class="muted small">{{ field.help_text }}</p>{{ field }}{{ field.errors }}</div></article>{% endfor %}
+  <div class="field">{{ form.observations.label_tag }}{{ form.observations }}{{ form.observations.errors }}<p class="muted small">Anota lecturas autorizadas, códigos y hallazgos; indica lo que todavía no se conoce.</p></div>
+  <button class="btn" type="submit">Guardar observaciones</button>
+</form>
+<aside class="panel preview" aria-live="polite">
+  <h2>Resumen del registro</h2>
+  <p><strong class="metric"><span id="guide-reviewed">{{ summary.reviewed }}</span>/{{ summary.total }}</strong> puntos revisados o no aplicables</p>
+  <progress id="guide-progress" max="{{ summary.total }}" value="{{ summary.reviewed }}" aria-label="Avance del checklist"></progress>
+  <div class="quote-breakdown"><div><p>Hallazgos</p><strong id="guide-issues">{{ summary.issues }}</strong></div><div><p>Pendientes</p><strong id="guide-pending">{{ summary.pending }}</strong></div></div>
+  <p id="guide-safety-message" class="note">{% if summary.stop %}Condición insegura indicada: no continúes.{% elif summary.unknown_safety %}Seguridad aún no evaluada.{% else %}Sin condición insegura reportada; esto no garantiza seguridad.{% endif %}</p>
+  <h3>Siguiente paso</h3><p>{{ guide.handoff }}</p>
+  <p class="muted small">Completar todas las observaciones no equivale a confirmar el diagnóstico, la seguridad o el funcionamiento correcto del equipo.</p>
+  {% if run.pk %}<p class="muted small">Guardado: {{ run.updated_at|date:"d/m/Y H:i" }}</p>{% endif %}
+  <h3>Referencias de seguridad</h3><ul>{% for label, url in safety_links %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a></li>{% endfor %}{% for label, url in guide.references %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a></li>{% endfor %}</ul>
+  {% if guide.slug != "furnace" %}<a href="{% url 'calculators:run' 'superheat-subcooling' %}">Calcular Superheat y Subcooling →</a>{% endif %}
+</aside>
+</div>
+{% if run.pk %}<section class="panel"><h2>Administrar registro</h2><p class="muted">Puedes corregir tus observaciones y volver a guardar. Eliminar borra este registro de tu cuenta.</p><form method="post" action="{% url 'diagnosis:guide_delete' guide.slug run.pk %}">{% csrf_token %}<label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> Confirmo que deseo eliminar este registro</label><button class="btn outline" type="submit">Eliminar registro</button></form></section>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/technical-guides.js' %}" defer></script>{% endblock %}
