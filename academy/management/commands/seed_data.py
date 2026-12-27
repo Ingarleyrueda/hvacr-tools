@@ -5,18 +5,14 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 from academy.models import Lesson, Mundo
+from academy.booking import WORLDS
 from billing.models import Plan
 from billing.access import PRO_PLAN_CODE, PRO_PRICE_USD, PRO_MONTHLY_AI_LIMIT
 
 
-MUNDOS = [
-    ("termostato", "Mundo 1 — Termostato", "Mentalidad empresarial, visión y objetivos para pasar de técnico a empresario.", 1),
-    ("maquina-cierres", "Mundo 2 — Máquina de Cierres", "Ventas, seguimiento de cotizaciones y manejo de objeciones.", 2),
-    ("iman-clientes", "Mundo 3 — Imán de Clientes", "Marketing, posicionamiento y adquisición de clientes.", 3),
-    ("sistemas-tecnicos", "Mundo 4 — Sistemas Técnicos", "Estándares técnicos, procedimientos y delegación.", 4),
-    ("dinero-rentabilidad", "Mundo 5 — Dinero y Rentabilidad", "Operaciones, costos, precios, indicadores y rentabilidad.", 5),
-    ("equipo-delegacion", "Mundo 6 — Equipo y Delegación", "Armar un equipo y delegar sin perder calidad.", 6),
-]
+# Keep the seed consistent with the public mentorship promises.
+MUNDOS = [(slug, name, description, order)
+          for order, (slug, (name, description, _)) in enumerate(WORLDS.items(), 1)]
 
 
 class Command(BaseCommand):
