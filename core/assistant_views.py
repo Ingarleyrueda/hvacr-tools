@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from billing.access import has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
-from .assistant import TOOLS, ai_available, guided_response, provider_response, reserve_usage, AssistantLimit, AssistantUnavailable
+from .assistant import TOOLS, ai_available, guided_response, provider_response, reserve_usage, commercial_ai_limits, AssistantLimit, AssistantUnavailable
 from .models import AssistantRun, BusinessAssessment
 
 
@@ -20,6 +20,15 @@ def pilot_ai_allowed(user):
         username and user.is_authenticated and user.is_active and user.is_staff
         and user.get_username() == username and has_pro_access(user)
     )
+
+
+def paid_ai_allowed(user):
+    # Keep the named administrator's private trial separate from paid access.
+    return bool(commercial_ai_limits() and not user.is_staff and has_pro_access(user))
+
+
+def ai_allowed(user):
+    return pilot_ai_allowed(user) or paid_ai_allowed(user)
 
 
 class AssistantForm(forms.Form):
@@ -52,7 +61,7 @@ class AssistantForm(forms.Form):
 @login_required
 def assistant_home(request):
     pro_access = has_pro_access(request.user)
-    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and pilot_ai_allowed(request.user), "pro_access": pro_access})
+    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and ai_allowed(request.user), "pro_access": pro_access})
 
 
 @login_required
@@ -62,7 +71,7 @@ def assistant_tool(request, tool):
         raise Http404
     info = TOOLS[tool]
     pro_access = has_pro_access(request.user)
-    available = ai_available() and pilot_ai_allowed(request.user)
+    available = ai_available() and ai_allowed(request.user)
     selected = request.GET.get("topic")
     initial = {"topic": selected if selected in info["topics"] else next(iter(info["topics"])), "mode": "guided"}
     form = AssistantForm(request.POST if request.method == "POST" else None, tool=tool, available=available, initial=initial)
@@ -76,9 +85,9 @@ def assistant_tool(request, tool):
                 context = "Áreas prioritarias registradas: " + ", ".join(f"{label} ({score}/10)" for score, label in assessment.priorities)
         try:
             if mode == "ai":
-                if not ai_available() or not pilot_ai_allowed(request.user):
-                    raise AssistantUnavailable("La IA está reservada a la cuenta de administración durante la prueba.")
-                reserve_usage(request.user.pk)
+                if not ai_available() or not ai_allowed(request.user):
+                    raise AssistantUnavailable("La IA no está disponible para tu cuenta.")
+                reserve_usage(request.user.pk, commercial=paid_ai_allowed(request.user))
                 result = provider_response(tool, topic, query, context)
             else:
                 if AssistantRun.objects.filter(user=request.user, mode="guided", created_at__date=timezone.localdate()).count() >= 30:
@@ -88,7 +97,7 @@ def assistant_tool(request, tool):
             return redirect("assistant_result", run_id=item.pk)
         except (AssistantLimit, AssistantUnavailable) as exc:
             form.add_error(None, str(exc))
-    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available, "pro_access": pro_access, "monthly_limit": PRO_MONTHLY_AI_LIMIT, "daily_limit": PRO_DAILY_AI_LIMIT,
+    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available, "pro_access": pro_access, "pilot_ai": pilot_ai_allowed(request.user), "monthly_limit": PRO_MONTHLY_AI_LIMIT, "daily_limit": PRO_DAILY_AI_LIMIT,
         "history": AssistantRun.objects.filter(user=request.user, tool=tool)[:10]})
 
 
