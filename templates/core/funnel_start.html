@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Empieza gratis · Ignición HVAC/R{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">FUERA DE LA VAN</p>
+  <h1>Tu negocio HVAC/R debería darte libertad, no quitarte todo tu tiempo.</h1>
+  <p>Descubre dónde está tu empresa hoy, identifica qué debes mejorar y empieza a trabajar con herramientas prácticas en español.</p>
+  <div class="actions">
+    <a class="btn" href="{% url 'signup' %}?next={% url 'lead_profile' %}">Crear mi cuenta gratuita</a>
+    <a class="btn secondary" href="{% url 'login' %}?next={% url 'lead_profile' %}">Ya tengo cuenta</a>
+  </div>
+  <p class="small">Sin tarjeta de crédito. Las herramientas gratuitas no requieren una mentoría pagada.</p>
+</section>
+<section class="section-block">
+  <h2>Empieza con herramientas que puedes usar hoy</h2>
+  <div class="grid">
+    <article class="card"><h3>Termómetro Empresarial</h3><p>Evalúa las seis áreas de tu negocio y elige una prioridad.</p></article>
+    <article class="card"><h3>Cotiza con Ganancia</h3><p>Calcula costos, precio y margen de tu próximo servicio.</p></article>
+    <article class="card"><h3>Diagnóstico y calculadoras</h3><p>Organiza lecturas, síntomas y cálculos técnicos.</p></article>
+  </div>
+</section>
+<section class="panel"><h2>Cómo funciona</h2><ol><li>Crea tu cuenta.</li><li>Cuéntanos cómo está tu negocio (opcional).</li><li>Usa las herramientas y elige tu próximo paso.</li></ol>
+<a class="btn dark" href="{% url 'signup' %}?next={% url 'lead_profile' %}">Empezar ahora</a></section>
+{% endblock %}
