@@ -46,3 +46,18 @@ class DiagnosisResult(models.Model):
     checklist = models.JSONField(default=dict)
     safety_notes = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class TechnicalGuideRun(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="technical_guide_runs")
+    guide_slug = models.SlugField(max_length=60)
+    equipment = models.CharField("Marca / modelo o referencia", max_length=120, blank=True)
+    safety = models.CharField("¿Existe una condición insegura?", max_length=10, choices=[
+        ("unknown", "No evaluado"), ("yes", "Sí, condición insegura"), ("no", "No observada")], default="unknown")
+    checks = models.JSONField(default=dict)
+    observations = models.TextField("Observaciones generales", max_length=1800, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
