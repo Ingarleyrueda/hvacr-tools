@@ -15,10 +15,10 @@ SQUARE_PACKAGE_URL = "https://book.squareup.com/appointments/borkmw1zckelhs/loca
 WORLDS = {
     "termostato": ("Mundo 1 — Termostato", "Deja de pensar como técnico autoempleado: toma el control de tu tiempo, tus metas y las decisiones de tu empresa.", "mindset"),
     "maquina-cierres": ("Mundo 2 — Máquina de Cierres", "Convierte cotizaciones en ventas rentables, maneja objeciones y aprende a cerrar sin competir solo por precio.", "sales"),
-    "iman-clientes": ("Mundo 3 — Marketing", "Construye una estrategia para atraer a tus clientes ideales de forma constante, sin depender exclusivamente de los referidos.", "marketing"),
-    "sistemas-tecnicos": ("Mundo 4 — Operaciones", "Crea procesos y sistemas para que tu empresa opere con calidad sin depender de tu presencia en cada servicio.", "technical"),
-    "dinero-rentabilidad": ("Mundo 5 — Finanzas", "Conoce tus utilidades reales, fija precios rentables y controla tu flujo de caja para crecer con claridad financiera.", "operations"),
-    "equipo-delegacion": ("Mundo 6 — Equipo", "Construye un equipo con roles claros, aprende a contratar y delegar sin perder el control ni la calidad.", "team"),
+    "iman-clientes": ("Mundo 3 — Imán de Clientes", "Construye una estrategia para atraer a tus clientes ideales de forma constante, sin depender exclusivamente de los referidos.", "marketing"),
+    "sistemas-tecnicos": ("Mundo 4 — Sistemas Técnicos", "Crea procesos y sistemas para que tu empresa opere con calidad sin depender de tu presencia en cada servicio.", "technical"),
+    "dinero-rentabilidad": ("Mundo 5 — Dinero y Rentabilidad", "Conoce tus utilidades reales, fija precios rentables y controla tu flujo de caja para crecer con claridad financiera.", "operations"),
+    "equipo-delegacion": ("Mundo 6 — Equipo y Delegación", "Construye un equipo con roles claros, aprende a contratar y delegar sin perder el control ni la calidad.", "team"),
 }
 
 
