@@ -93,7 +93,7 @@ class MentoringBookingTests(TestCase):
 class WorldPromiseTests(TestCase):
     def test_alignment_preserves_records_and_public_promises(self):
         user = User.objects.create_user("worlds@example.com")
-        legacy = Mundo.objects.create(slug="termostato", name="Título anterior", description="Configuración del termostato", order=1)
+        legacy = Mundo.objects.create(slug="termostato", name="Mundo 1 — Termostato", description="Configuración del termostato", order=1)
         existing_pk = legacy.pk
         lesson = Lesson.objects.create(mundo=legacy, title="Material existente", content="Contenido")
         enrollment = Enrollment.objects.create(user=user, mundo=legacy)
@@ -117,4 +117,12 @@ class WorldPromiseTests(TestCase):
                 self.assertContains(page, name)
                 self.assertContains(page, description)
         self.assertNotContains(home, "Configuración del termostato")
-        self.assertNotContains(home, "Sistemas Técnicos")
+        self.assertEqual([m.name for m in Mundo.objects.all()], [
+            "Mundo 1 — Termostato",
+            "Mundo 2 — Máquina de Cierres",
+            "Mundo 3 — Imán de Clientes",
+            "Mundo 4 — Sistemas Técnicos",
+            "Mundo 5 — Dinero y Rentabilidad",
+            "Mundo 6 — Equipo y Delegación",
+        ])
+        self.assertNotContains(home, "Sistemas de HVACR, cálculos y mantenimiento.")
