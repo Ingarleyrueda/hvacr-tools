@@ -85,7 +85,10 @@ def tools(request):
     recommendations = {
         "technical": ("Diagnóstico guiado", "diagnosis:new", "Organiza los síntomas y las lecturas de un equipo en un checklist de verificación."),
         "finance": ("Cotiza con Ganancia", "quote", "Empieza con los costos reales y el margen de un servicio."),
-        "sales": ("Cotiza con Ganancia", "quote", "Prepara precios sustentados en costos y un margen objetivo."),
+        "sales": ("Planifica tu meta de ventas", "calculators:run", "Convierte tu meta de facturación en ventas y cotizaciones a realizar.", "meta-ventas"),
+        "marketing": ("Planifica tu meta de ventas", "calculators:run", "Define cuántas cotizaciones necesitas generar al mes.", "meta-ventas"),
+        "operations": ("Recupera tiempo fuera de la VAN", "calculators:run", "Explora cuántas horas podrías recuperar mediante delegación.", "recupera-tiempo"),
+        "team": ("Recupera tiempo fuera de la VAN", "calculators:run", "Empieza por detectar tareas repetibles que puedes delegar.", "recupera-tiempo"),
     }
     recommendation = recommendations.get(lead.challenge if lead else "", (
         "Termómetro Empresarial", "assessment", "Identifica qué áreas de tu empresa requieren atención y elige un compromiso concreto.",
@@ -152,3 +155,4 @@ def change_stage(request, pk):
         ProspectProfile.objects.filter(pk=pk).update(stage=value, updated_at=timezone.now())
         messages.success(request, "Estado actualizado manualmente.")
     return redirect("mentor_prospects")
+
