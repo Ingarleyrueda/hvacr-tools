@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Mi perfil empresarial · Ignición HVAC/R{% endblock %}
+{% block content %}
+<section class="panel" style="max-width:720px;margin:2rem auto">
+  <p class="eyebrow">Perfil empresarial</p>
+  <h1>Conozcamos tu punto de partida</h1>
+  <p>Responde estas cinco preguntas para recomendarte una herramienta y ayudar al equipo de mentoría a conocer tu situación si decides solicitar una sesión.</p>
+  <p class="muted small">Tu perfil es privado: tú y el equipo de mentoría autorizado pueden consultarlo. Puedes editar tus respuestas y retirar el permiso de WhatsApp desde aquí. No necesitas compartirlas para usar las herramientas gratuitas. Evita incluir datos de tus clientes u otra información sensible.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="field">
+        {% if field.name == "contact_opt_in" %}
+          <div class="assistant-check">{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+        {% else %}
+          {{ field.label_tag }}{{ field }}
+        {% endif %}
+        {% if field.help_text %}<p class="small muted">{{ field.help_text }}</p>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button class="btn" name="action" value="save" type="submit">Guardar y ver herramientas</button>
+    <button class="btn secondary" name="action" value="skip" type="submit" formnovalidate>{% if lead.completed_at %}Volver sin guardar{% else %}Omitir por ahora{% endif %}</button>
+  </form>
+</section>
+{% endblock %}
