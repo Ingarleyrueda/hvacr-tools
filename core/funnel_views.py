@@ -84,7 +84,7 @@ def tools(request):
     lead = ProspectProfile.objects.filter(user=request.user).first()
     assessment = BusinessAssessment.objects.filter(user=request.user).first()
     recommendations = {
-        "technical": ("Guías técnicas por equipo", "diagnosis:guide_list", "Organiza tus observaciones con un checklist específico para el equipo."),
+        "technical": ("Documenta un proceso repetible", "business_worksheet", "Transforma tu experiencia técnica en estándares de trabajo para tu equipo.", "operaciones"),
         "finance": ("Cotiza con Ganancia", "quote", "Empieza con los costos reales y el margen de un servicio."),
         "sales": ("Planifica tu meta de ventas", "calculators:run", "Convierte tu meta de facturación en ventas y cotizaciones a realizar.", "meta-ventas"),
         "marketing": ("Planifica tu meta de ventas", "calculators:run", "Define cuántas cotizaciones necesitas generar al mes.", "meta-ventas"),
