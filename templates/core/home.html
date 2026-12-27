@@ -34,7 +34,7 @@
 <section class="section-block">
   <h2>Herramientas técnicas</h2>
   <div class="grid">
-    <article class="card"><h3>Diagnóstico guiado</h3><p>Registra equipo, síntomas y lecturas para recibir un checklist de verificación.</p><a href="{% url 'diagnosis:new' %}">Abrir guía →</a></article>
+    <article class="card"><h3>Guías técnicas por equipo</h3><p>Consulta checklists gratuitos y guarda tus observaciones.</p><a href="{% url 'diagnosis:guide_list' %}">Abrir guías →</a></article>
     <article class="card"><h3>Calculadoras HVAC/R</h3><p>Caudal de aire, toneladas, estimación de carga y guía de refrigerante.</p><a href="{% url 'calculators:list' %}">Ver herramientas →</a></article>
   </div>
 </section>
@@ -48,4 +48,5 @@
 </section>
 {% if pilot_access %}<div class="note">Modo piloto: acceso habilitado para usuarios registrados.</div>{% endif %}
 {% endblock %}
+
 
