@@ -7,7 +7,7 @@
     <article class="card"><p class="eyebrow">{{ calc.world }}</p><h3>{{ calc.name }}</h3><p>{{ calc.short }}</p><a class="btn small dark" href="{% url 'calculators:run' calc.slug %}">Abrir herramienta</a></article>
   {% endfor %}
 </div></section>
-<section class="section-block"><div class="section-heading"><h2>Herramientas técnicas HVAC/R</h2><a class="btn dark small" href="{% url 'diagnosis:guide_list' %}">Guías por equipo</a></div><div class="grid">
+<section class="section-block"><div class="section-heading"><h2>Herramientas técnicas HVAC/R</h2></div><div class="grid">
   {% for calc in technical_tools %}
     <article class="card"><h3>{{ calc.name }}</h3><p>{{ calc.short }}</p><a class="btn small dark" href="{% url 'calculators:run' calc.slug %}">Abrir herramienta</a></article>
   {% endfor %}
