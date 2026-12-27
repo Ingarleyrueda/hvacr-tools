@@ -1,11 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Guías técnicas gratuitas · Ignición HVAC/R{% endblock %}
+{% block title %}Mis registros anteriores · Ignición HVAC/R{% endblock %}
 {% block content %}
-<header class="page-heading"><div><a href="{% url 'funnel_tools' %}">← Herramientas gratuitas</a><p class="eyebrow">Ignición FREE · Sistemas técnicos</p><h1>Guías técnicas HVAC/R</h1><p class="muted">Organiza tus observaciones, registra hallazgos y documenta lo que falta revisar. No necesitas una suscripción.</p></div></header>
-<section class="section-block"><h2>Selecciona el equipo</h2><div class="grid">
-{% for guide in guides %}<article class="card guide-card"><p class="eyebrow">{{ guide.category }}</p><h3>{{ guide.title }}</h3><p>{{ guide.description }}</p><a class="btn small dark" href="{% url 'diagnosis:guide_run' guide.slug %}">Iniciar guía</a></article>{% endfor %}
-<article class="card guide-card"><p class="eyebrow">Mediciones</p><h3>Superheat y Subcooling</h3><p>Calcula ambas diferencias de temperatura a partir de datos verificados.</p><a class="btn small dark" href="{% url 'calculators:run' 'superheat-subcooling' %}">Abrir calculadora</a></article>
-</div></section>
-<section class="panel"><h2>Mis registros recientes</h2>{% if history %}<ul>{% for item in history %}<li><a href="{% url 'diagnosis:guide_edit' item.run.guide_slug item.run.pk %}">{{ item.title }}{% if item.run.equipment %} · {{ item.run.equipment }}{% endif %}</a> · {{ item.run.updated_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul>{% else %}<p class="muted">Aún no tienes guías guardadas.</p>{% endif %}</section>
-<div class="note">Estas guías no certifican un equipo ni sustituyen el manual del fabricante o los procedimientos de seguridad del sitio. <a href="{% url 'diagnosis:new' %}">¿Prefieres el diagnóstico general?</a></div>
+<header class="page-heading"><div><a href="{% url 'funnel_tools' %}">← Herramientas gratuitas</a><h1>Mis registros técnicos anteriores</h1><p class="muted">Puedes consultar y actualizar los registros que guardaste anteriormente. Ya no se crean nuevas guías técnicas.</p></div></header>
+<section class="panel"><ul>{% for item in history %}<li><a href="{% url 'diagnosis:guide_edit' item.run.guide_slug item.run.pk %}">{{ item.title }}{% if item.run.equipment %} · {{ item.run.equipment }}{% endif %}</a> · {{ item.run.updated_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul></section>
 {% endblock %}
