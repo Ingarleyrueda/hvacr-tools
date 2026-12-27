@@ -47,7 +47,30 @@ def calc_refrigerant_guidance(values):
     }
 
 
+def calc_superheat_subcool(values):
+    superheat = _decimal(values["suction_temp"]) - _decimal(values["dew_temp"])
+    subcool = _decimal(values["bubble_temp"]) - _decimal(values["liquid_temp"])
+    return {"superheat": _round(superheat, 1), "subcool": _round(subcool, 1)}
+
+
 REGISTRY = [
+    {
+        "slug": "superheat-subcooling",
+        "name": "Superheat y Subcooling",
+        "short": "Calcula diferencias de temperatura con datos de saturación de la tabla P/T del refrigerante.",
+        "inputs": [
+            {"name": "suction_temp", "label": "Temperatura medida de línea de succión (°F)", "min": -150, "max": 350, "step": "0.1", "placeholder": "55", "help": "Dato tomado por personal autorizado, en el punto correspondiente a la presión utilizada."},
+            {"name": "dew_temp", "label": "Temperatura de saturación de vapor · dew (°F)", "min": -150, "max": 350, "step": "0.1", "placeholder": "40", "help": "Obtén el valor de la tabla P/T correcta para el refrigerante y la presión documentada; usa dew para mezclas con glide."},
+            {"name": "bubble_temp", "label": "Temperatura de saturación de líquido · bubble (°F)", "min": -150, "max": 350, "step": "0.1", "placeholder": "100", "help": "De la tabla P/T correcta para el refrigerante y la presión documentada; usa bubble para mezclas con glide."},
+            {"name": "liquid_temp", "label": "Temperatura medida de línea de líquido (°F)", "min": -150, "max": 350, "step": "0.1", "placeholder": "90", "help": "Dato tomado por personal autorizado en el punto correspondiente a la presión que se usó."},
+        ],
+        "assumptions": ["Superheat = temperatura de succión menos saturación de vapor. Subcooling = saturación de líquido menos temperatura de líquido.", "Las cuatro temperaturas deben estar en °F y corresponder a datos comparables del equipo; la herramienta no convierte presiones ni incorpora tablas P/T."],
+        "warnings": ["Ejemplo educativo 55/40 y 100/90: no son valores objetivo universales. Verifica cualquier resultado, en especial diferencias negativas, y compara con las especificaciones del equipo.", "No permite determinar carga, ajustar una válvula ni diagnosticar una falla. No aplica al lado de alta de un ciclo transcrítico sin condensación.", "La toma de presiones e intervención en refrigeración requieren personal autorizado y, cuando corresponda, certificación EPA."],
+        "references": [("Copeland · Refrigerantes con glide, dew y bubble", "https://e360blog.copeland.com/refrigeration-basics-understanding-refrigerants-with-glide/"), ("EPA · Certificación de técnicos", "https://www.epa.gov/section608/section-608-technician-certification-requirements")],
+        "next_step": "Registra las condiciones y las mediciones verificadas en la guía específica del equipo; consulta el manual antes de concluir.",
+        "next_route": "diagnosis:guide_list", "next_label": "Abrir guías técnicas",
+        "compute": calc_superheat_subcool,
+    },
     {
         "slug": "cfm-requerido",
         "name": "Caudal de aire requerido",
@@ -117,6 +140,7 @@ REGISTRY = [
 ]
 
 TECHNICAL_OUTPUTS = {
+    "superheat-subcooling": [("superheat", "Superheat", "°F", 1), ("subcool", "Subcooling", "°F", 1)],
     "cfm-requerido": [("cfm", "Caudal de aire estimado", "CFM", 1)],
     "toneladas-desde-btu": [("tons", "Capacidad equivalente", "TR", 2), ("btu_h", "Carga", "BTU/h", 0)],
     "carga-estimada-area": [("btu_h", "Carga exploratoria total", "BTU/h", 0), ("tons", "Equivalencia orientativa", "TR", 2), ("area_btu", "Componente por área", "BTU/h", 0), ("occupants_btu", "Componente por ocupantes", "BTU/h", 0)],
@@ -127,4 +151,5 @@ for item in REGISTRY:
     item["outputs"] = TECHNICAL_OUTPUTS[item["slug"]]
 REGISTRY = BUSINESS_TOOLS + REGISTRY
 BY_SLUG = {item["slug"]: item for item in REGISTRY}
+
 

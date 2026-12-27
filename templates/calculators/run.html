@@ -40,9 +40,11 @@
   {% endif %}
   {% if calc.assumptions %}<h3>Cómo se calcula</h3><ul>{% for item in calc.assumptions %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
   {% if calc.warnings %}<div class="note"><strong>Ten en cuenta</strong><ul>{% for item in calc.warnings %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+{% if calc.references %}<h3>Referencias</h3><ul>{% for label,url in calc.references %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a></li>{% endfor %}</ul>{% endif %}
 </aside>
 </div>
 {% if history %}
 <section class="section-block"><h2>Mis últimos cálculos</h2><div class="grid">{% for item in history %}<article class="card"><p class="muted small">{{ item.date|date:"d/m/Y H:i" }}</p>{% for row in item.rows %}<p>{{ row.label }}: {% if row.numeric %}<strong>{{ row.value|floatformat:row.places }} {{ row.unit }}</strong>{% else %}{{ row.value }}{% endif %}</p>{% endfor %}</article>{% endfor %}</div></section>
 {% endif %}
 {% endblock %}
+

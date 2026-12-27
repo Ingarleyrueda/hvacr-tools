@@ -368,3 +368,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-dark); }
 .calculator-result strong.metric { font-size: clamp(1.5rem, 3vw, 2.35rem); }
 .calculator-result small { font-size: .82rem; }
 
+
+/* Interactive technical guides */
+.guide-card { display:flex; flex-direction:column; align-items:flex-start; border-top:3px solid var(--accent); }
+.guide-card .btn { margin-top:auto; }
+.guide-step { border-top: 1px solid var(--line); padding: 1rem 0 .1rem; }
+.guide-step label { font-size:1.05rem; }
+#technical-guide-form [hidden] { display:none !important; }
+
