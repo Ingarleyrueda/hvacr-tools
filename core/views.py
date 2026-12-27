@@ -87,7 +87,7 @@ def assessment(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def quote(request):
-    if not has_access(request.user):
+    if not has_assessment_access(request.user):
         messages.error(request, "Necesitas acceso activo para usar esta herramienta.")
         return redirect("dashboard")
     if request.method == "POST":
@@ -284,3 +284,4 @@ def mentor_student(request, student_id):
         "session_history": MentoringRequest.objects.filter(user=student).select_related("mundo")[:15],
         **metric_comparison(student),
     })
+
