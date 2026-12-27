@@ -12,10 +12,11 @@
 <section class="section-block"><h2>Más herramientas gratuitas</h2><div class="grid">
   <article class="card"><h3>Termómetro Empresarial</h3>{% if assessment %}<p>Último resultado: {{ assessment.average }}/10 · {{ assessment.status }}</p>{% else %}<p>Descubre tus áreas prioritarias.</p>{% endif %}<a href="{% url 'assessment' %}">Evaluar mi empresa →</a></article>
   <article class="card"><h3>Cotiza con Ganancia</h3><p>Calcula el precio de venta y la utilidad estimada de un servicio.</p><a href="{% url 'quote' %}">Calcular precio →</a></article>
-  <article class="card"><h3>Diagnóstico guiado</h3><p>Registra síntomas y lecturas de un equipo.</p><a href="{% url 'diagnosis:new' %}">Abrir guía →</a></article>
+  <article class="card"><h3>Guías técnicas HVAC/R</h3><p>Walk-in cooler, freezer, furnace, aire acondicionado, RTU, ice machine y Superheat/Subcooling.</p><a class="btn small dark" href="{% url 'diagnosis:guide_list' %}">Explorar guías por equipo</a></article>
   <article class="card"><h3>Calculadoras HVAC/R</h3><p>Consulta las calculadoras técnicas.</p><a href="{% url 'calculators:list' %}">Ver calculadoras →</a></article>
   <article class="card"><h3>Guías de asistentes</h3><p>Practica con las guías locales gratuitas; las respuestas de IA conectada son Pro.</p><a href="{% url 'assistant_home' %}">Ver guías →</a></article>
 </div></section>
 <section class="panel"><p class="eyebrow">Mentoría opcional</p><h2>Termómetro Empresarial HVAC · 1 a 1</h2><p>30 minutos por Zoom con Arley para revisar tu situación y conversar sobre los próximos pasos. Precio: <strong>$100 USD</strong>.</p><div class="actions">{% if program %}<a class="btn" href="{% url 'academy:list' %}">Consultar sesiones de mi programa</a>{% elif booking_url %}<a class="btn" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Consultar disponibilidad en Square</a>{% else %}<a class="btn" href="{% url 'memberships' %}">Consultar información</a>{% endif %}<a class="btn secondary" href="{% url 'dashboard' %}">Ir a mi panel</a></div><p class="muted small">La cita se reserva en Square; abrir el enlace no confirma una reserva.</p></section>
 {% endblock %}
+
 
