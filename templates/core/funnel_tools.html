@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Herramientas gratuitas · Ignición HVAC/R{% endblock %}
 {% block content %}
-<header class="page-heading"><div><p class="eyebrow">Ignición FREE</p><h1>Tu próximo paso</h1><p class="muted">{% if lead.completed_at %}Tu perfil está guardado. Explora la recomendación y las herramientas.{% else %}Empieza con una herramienta, sin necesidad de completar tu perfil.{% endif %}</p></div><a class="btn secondary" href="{% url 'lead_profile' %}">{% if lead.completed_at %}Editar mi perfil{% else %}Completar mi perfil{% endif %}</a></header>
-<section class="hero"><p class="eyebrow">Recomendado para empezar</p><h2>{{ recommendation.0 }}</h2><p>{{ recommendation.2 }}</p><a class="btn" href="{% url recommendation.1 %}">Abrir herramienta</a></section>
-<section class="section-block"><h2>Herramientas gratuitas</h2><div class="grid">
+<header class="page-heading"><div><p class="eyebrow">Ignición FREE</p><h1>Tu centro de herramientas gratuitas</h1><p class="muted">{% if lead.completed_at %}Tu perfil está guardado. Explora la recomendación y las herramientas.{% else %}Empieza con una herramienta, sin necesidad de completar tu perfil.{% endif %}</p></div><a class="btn secondary" href="{% url 'lead_profile' %}">{% if lead.completed_at %}Editar mi perfil{% else %}Completar mi perfil{% endif %}</a></header>
+<section class="hero"><p class="eyebrow">Recomendado para empezar</p><h2>{{ recommendation.0 }}</h2><p>{{ recommendation.2 }}</p><a class="btn" href="{% if recommendation.3 %}{% url recommendation.1 recommendation.3 %}{% else %}{% url recommendation.1 %}{% endif %}">Abrir herramienta</a></section>
+<section class="section-block"><h2>Finanzas, ventas y tiempo</h2><div class="grid">
+  <article class="card"><p class="eyebrow">Finanzas</p><h3>Costo real por hora</h3><p>Descubre cuánto cuesta una hora facturable antes de fijar tu precio.</p><a class="btn small dark" href="{% url 'calculators:run' 'costo-hora-real' %}">Calcular costo</a></article>
+  <article class="card"><p class="eyebrow">Finanzas</p><h3>Punto de equilibrio</h3><p>Calcula cuántos servicios necesitas para cubrir tus costos.</p><a class="btn small dark" href="{% url 'calculators:run' 'punto-equilibrio' %}">Calcular meta</a></article>
+  <article class="card"><p class="eyebrow">Ventas</p><h3>Meta de ventas</h3><p>Estima las ventas y cotizaciones necesarias para tu objetivo mensual.</p><a class="btn small dark" href="{% url 'calculators:run' 'meta-ventas' %}">Planificar ventas</a></article>
+  <article class="card"><p class="eyebrow">Operaciones y equipo</p><h3>Recupera tiempo fuera de la VAN</h3><p>Simula las horas que puedes recuperar con una delegación realista.</p><a class="btn small dark" href="{% url 'calculators:run' 'recupera-tiempo' %}">Simular tiempo</a></article>
+</div></section>
+<section class="section-block"><h2>Más herramientas gratuitas</h2><div class="grid">
   <article class="card"><h3>Termómetro Empresarial</h3>{% if assessment %}<p>Último resultado: {{ assessment.average }}/10 · {{ assessment.status }}</p>{% else %}<p>Descubre tus áreas prioritarias.</p>{% endif %}<a href="{% url 'assessment' %}">Evaluar mi empresa →</a></article>
   <article class="card"><h3>Cotiza con Ganancia</h3><p>Calcula el precio de venta y la utilidad estimada de un servicio.</p><a href="{% url 'quote' %}">Calcular precio →</a></article>
   <article class="card"><h3>Diagnóstico guiado</h3><p>Registra síntomas y lecturas de un equipo.</p><a href="{% url 'diagnosis:new' %}">Abrir guía →</a></article>
@@ -12,3 +18,4 @@
 </div></section>
 <section class="panel"><p class="eyebrow">Mentoría opcional</p><h2>Termómetro Empresarial HVAC · 1 a 1</h2><p>30 minutos por Zoom con Arley para revisar tu situación y conversar sobre los próximos pasos. Precio: <strong>$100 USD</strong>.</p><div class="actions">{% if program %}<a class="btn" href="{% url 'academy:list' %}">Consultar sesiones de mi programa</a>{% elif booking_url %}<a class="btn" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Consultar disponibilidad en Square</a>{% else %}<a class="btn" href="{% url 'memberships' %}">Consultar información</a>{% endif %}<a class="btn secondary" href="{% url 'dashboard' %}">Ir a mi panel</a></div><p class="muted small">La cita se reserva en Square; abrir el enlace no confirma una reserva.</p></section>
 {% endblock %}
+
