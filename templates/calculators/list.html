@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Calculadoras · Ignición HVAC/R{% endblock %}
+{% block title %}Calculadoras gratuitas · Ignición HVAC/R{% endblock %}
 {% block content %}
-<h1>Calculadoras y guías</h1>
-<p class="muted">Herramientas de apoyo para estimar y ordenar trabajo. Los cálculos no reemplazan el diseño, el código aplicable ni las tablas del fabricante.</p>
-<div class="grid">
-  {% for calc in calculators %}
-    <div class="card">
-      <h3>{{ calc.name }}</h3>
-      <p>{{ calc.short }}</p>
-      <a class="btn small dark" href="{% url 'calculators:run' calc.slug %}">Abrir →</a>
-    </div>
+<header class="page-heading"><div><a href="{% url 'funnel_tools' %}">← Herramientas gratuitas</a><p class="eyebrow">Ignición FREE</p><h1>Calculadoras y guías</h1><p class="muted">Herramientas para tomar mejores decisiones en tu empresa y organizar el trabajo técnico.</p></div></header>
+<section class="section-block"><h2>Tu empresa, en números</h2><div class="grid">
+  {% for calc in business_tools %}
+    <article class="card"><p class="eyebrow">{{ calc.world }}</p><h3>{{ calc.name }}</h3><p>{{ calc.short }}</p><a class="btn small dark" href="{% url 'calculators:run' calc.slug %}">Abrir herramienta</a></article>
   {% endfor %}
-</div>
+</div></section>
+<section class="section-block"><h2>Herramientas técnicas HVAC/R</h2><div class="grid">
+  {% for calc in technical_tools %}
+    <article class="card"><h3>{{ calc.name }}</h3><p>{{ calc.short }}</p><a class="btn small dark" href="{% url 'calculators:run' calc.slug %}">Abrir herramienta</a></article>
+  {% endfor %}
+</div><p class="muted small">Las estimaciones técnicas no reemplazan el diseño, el código aplicable ni las tablas del fabricante.</p></section>
 {% endblock %}
