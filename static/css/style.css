@@ -358,3 +358,13 @@ fieldset { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem;
 .nav .btn { background: var(--accent); }
 .hero a:focus-visible, .nav a:focus-visible, .nav button:focus-visible, .community-banner a:focus-visible { outline-color: var(--accent-light); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-dark); }
+
+/* Free calculator workspace */
+.calculator-results { display: grid; gap: .5rem; margin: 1rem 0; }
+.calculator-result { border: 1px solid var(--line); border-radius: .65rem; padding: .85rem 1rem; overflow-wrap: anywhere; }
+.calculator-result:first-child { border-left: 4px solid var(--accent); background: #faf8f3; }
+.calculator-result p { margin: 0 0 .35rem; }
+.calculator-result strong { color: var(--ink); font-size: 1.3rem; }
+.calculator-result strong.metric { font-size: clamp(1.5rem, 3vw, 2.35rem); }
+.calculator-result small { font-size: .82rem; }
+

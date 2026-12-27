@@ -51,8 +51,8 @@
     <article class="card"><h3>Diagnóstico</h3><p>Registra síntomas y lecturas.</p><a href="{% url 'diagnosis:new' %}">Abrir →</a></article>
   </div>
 </section>
-<section class="panel"><h2>Actividad técnica reciente</h2>
-  {% if recent_runs or recent_sessions %}<ul>{% for run in recent_runs %}<li>{{ run.calculator_name }} · {{ run.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}{% for s in recent_sessions %}<li>Diagnóstico {{ s.equipment_brand }} {{ s.equipment_model }} · {{ s.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul>{% else %}<p class="muted">Todavía no hay actividad técnica guardada.</p>{% endif %}
+<section class="panel"><h2>Actividad reciente</h2>
+  {% if recent_runs or recent_sessions %}<ul>{% for run in recent_runs %}<li>{{ run.calculator_name }} · {{ run.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}{% for s in recent_sessions %}<li>Diagnóstico {{ s.equipment_brand }} {{ s.equipment_model }} · {{ s.created_at|date:"d/m/Y H:i" }}</li>{% endfor %}</ul>{% else %}<p class="muted">Todavía no hay actividad guardada.</p>{% endif %}
 </section>
 <section class="panel"><div class="section-heading"><div><h2>Comunidad empresarial</h2><p class="muted">Comparte tus avances, desbloquea insignias y descubre tu nivel.</p></div><a class="btn dark" href="{% url 'community_home' %}">Mi comunidad</a></div></section>
 <section class="panel"><h2>Mi programa</h2>
@@ -62,4 +62,5 @@
 </section>
 <section class="panel"><div class="section-heading"><h2>Mis mentorías</h2><a href="{% url 'academy:list' %}">Solicitar una sesión</a></div>{% for item in session_history %}{% include 'academy/_session_history.html' %}<a href="{% url 'academy:detail' item.mundo.slug %}">Ver mundo y coordinación →</a>{% empty %}<p>Sin sesiones registradas.</p>{% endfor %}</section>
 {% endblock %}
+
 
