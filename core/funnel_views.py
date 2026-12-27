@@ -17,7 +17,8 @@ from academy.booking import booking_url
 from billing.programs import current_program
 
 from .mentorship import can_mentor
-from .models import BusinessAssessment, ProspectProfile
+from .models import BusinessAssessment, BusinessWorksheet, ProspectProfile
+from .business_guides import BY_SLUG as WORKSHEET_WORLDS
 
 class ProspectForm(forms.ModelForm):
     class Meta:
@@ -93,7 +94,10 @@ def tools(request):
     recommendation = recommendations.get(lead.challenge if lead else "", (
         "Termómetro Empresarial", "assessment", "Identifica qué áreas de tu empresa requieren atención y elige un compromiso concreto.",
     ))
+    worksheets = BusinessWorksheet.objects.filter(user=request.user, world__in=WORKSHEET_WORLDS)
     return render(request, "core/funnel_tools.html", {
+        "worksheets_prepared": worksheets.count(), "worksheets_completed": worksheets.filter(completed=True).count(),
+        "worksheets_total": len(WORKSHEET_WORLDS),
         "lead": lead, "assessment": assessment, "recommendation": recommendation,
         "booking_url": booking_url(), "program": current_program(request.user),
     })
@@ -155,5 +159,6 @@ def change_stage(request, pk):
         ProspectProfile.objects.filter(pk=pk).update(stage=value, updated_at=timezone.now())
         messages.success(request, "Estado actualizado manualmente.")
     return redirect("mentor_prospects")
+
 
 

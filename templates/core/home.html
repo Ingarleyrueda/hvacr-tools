@@ -13,6 +13,7 @@
 <section class="section-block">
   <h2>Herramientas empresariales</h2>
   <div class="grid">
+    <article class="card"><span class="tool-tag">Ignición FREE</span><h3>Guías de los seis mundos</h3><p>Convierte cada ejercicio en un compromiso práctico y medible.</p><a href="{% url 'business_worksheets' %}">Explorar los mundos →</a></article>
     <article class="card"><span class="tool-tag">Diagnóstico empresarial</span><h3>Termómetro Empresarial</h3><p>Evalúa las seis áreas de tu empresa e identifica qué debes mejorar primero.</p><a href="{% url 'assessment' %}">Iniciar evaluación →</a></article>
     <article class="card"><span class="tool-tag">Rentabilidad</span><h3>Cotiza con Ganancia</h3><p>Calcula tus costos, margen y precio de venta para cada proyecto.</p><a href="{% url 'quote' %}">Crear cotización →</a></article>
     <article class="card"><span class="tool-tag">Seguimiento</span><h3>Mi empresa</h3><p>Registra tus indicadores y consulta tu evolución empresarial.</p><a href="{% url 'dashboard' %}">Abrir mi panel →</a></article>
@@ -48,5 +49,6 @@
 </section>
 {% if pilot_access %}<div class="note">Modo piloto: acceso habilitado para usuarios registrados.</div>{% endif %}
 {% endblock %}
+
 
 

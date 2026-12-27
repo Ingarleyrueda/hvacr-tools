@@ -376,3 +376,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-dark); }
 .guide-step label { font-size:1.05rem; }
 #technical-guide-form [hidden] { display:none !important; }
 
+
+/* FREE business worksheets */
+.world-progress { border-left:4px solid var(--accent); }
+.world-progress progress { width:100%; margin:.5rem 0; }
+.world-grid .guide-card { overflow-wrap:anywhere; }
+.worksheet-answer { border-top:1px solid var(--line); padding:.75rem 0; overflow-wrap:anywhere; }
+.worksheet-answer h3 { font-size:.95rem; margin:0 0 .4rem; }
+.worksheet-answer p { margin:0; }
+#worksheet-summary { overflow-wrap:anywhere; }
+

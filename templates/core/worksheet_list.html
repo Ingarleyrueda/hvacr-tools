@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Los seis mundos · Ignición HVAC/R{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'funnel_tools' %}">← Herramientas gratuitas</a><p class="eyebrow">Ignición FREE · FUERA DE LA VAN</p><h1>Construye tu empresa en seis mundos</h1><p class="muted">Una guía práctica por mundo. Completa un ejercicio, define un compromiso y vuelve para revisar tu avance.</p></div></header>
+<section class="panel world-progress"><div class="section-heading"><div><h2>Mi avance</h2><p class="muted">Guías preparadas y acciones ejecutadas según tu propio registro.</p></div><strong class="metric">{{ prepared }}/{{ total }}</strong></div><progress max="{{ total }}" value="{{ prepared }}" aria-label="Guías preparadas"></progress><p><strong>{{ completed }}/{{ total }} acciones ejecutadas</strong></p></section>
+<section class="section-block"><h2>Selecciona un mundo</h2><div class="grid world-grid">
+{% for item in worlds %}
+<article class="card guide-card">
+  <div class="actions"><p class="eyebrow">{{ item.guide.world }}</p>{% if item.recommended %}<span class="badge">Sugerido</span>{% endif %}</div>
+  <h3>{{ item.guide.title }}</h3><p>{{ item.guide.description }}</p>
+  {% if item.record %}<p class="small"><strong>Mi próxima acción:</strong> {{ item.record.action }}<br>Fecha: {{ item.record.due_on|date:"d/m/Y" }}</p>{% if item.record.completed %}<span class="badge">Ejecutada</span>{% elif item.record.due_on < today %}<span class="badge warn">Fecha vencida</span>{% else %}<span class="badge warn">En progreso</span>{% endif %}{% endif %}
+  <a class="btn small dark" href="{% url 'business_worksheet' item.guide.slug %}">{% if item.record %}Revisar mi guía{% else %}Iniciar guía{% endif %}</a>
+</article>
+{% endfor %}
+</div></section>
+<section class="panel"><h2>¿No sabes por dónde comenzar?</h2><p>Evalúa tu situación con el Termómetro Empresarial. Si tienes un perfil guardado, la guía sugerida responde al reto que seleccionaste.</p><div class="actions"><a class="btn" href="{% url 'assessment' %}">Abrir Termómetro</a><a class="btn secondary" href="{% url 'lead_profile' %}">Mi perfil empresarial</a></div></section>
+{% endblock %}

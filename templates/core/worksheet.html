@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ guide.title }} · Ignición HVAC/R{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a href="{% url 'business_worksheets' %}">← Los seis mundos</a><p class="eyebrow">Ignición FREE · {{ guide.world }}</p><h1>{{ guide.title }}</h1><p class="muted">{{ guide.description }}</p></div></header>
+<div class="business-layout">
+<form method="post" class="panel">
+  {% csrf_token %}{{ form.non_field_errors }}
+  <h2>Define tu situación</h2><p class="muted small">Usa ejemplos de tu negocio sin incluir datos personales de clientes, colaboradores o credenciales.</p>
+  {% for field in questions %}<div class="field guide-step">{{ field.label_tag }}<p class="small muted">{{ field.help_text }}</p>{{ field }}{{ field.errors }}</div>{% endfor %}
+  <h2>Compromiso de acción</h2>
+  {% for field in form %}{% if field.name == "action" or field.name == "due_on" or field.name == "evidence" %}
+  <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+  <div class="assistant-check">{{ form.completed }}<label for="{{ form.completed.id_for_label }}">{{ form.completed.label }}</label>{{ form.completed.errors }}</div>
+  <button class="btn" type="submit">Guardar mi guía</button>
+</form>
+<aside class="panel preview">
+  {% if record %}
+    <section id="worksheet-summary">
+      <p class="eyebrow">{{ guide.world }}</p><h2>Mi plan de acción</h2>
+      {% for row in summary %}<div class="worksheet-answer"><h3>{{ row.label }}</h3><p>{{ row.answer|linebreaksbr }}</p></div>{% endfor %}
+      <div class="note"><strong>Próxima acción</strong><p>{{ record.action }}</p><p><strong>Fecha:</strong> {{ record.due_on|date:"d/m/Y" }}</p><p><strong>Evidencia:</strong> {{ record.evidence|linebreaksbr }}</p><p>{% if record.completed %}Estado: ejecutada (autodeclarado){% elif record.due_on < today %}Estado: fecha vencida{% else %}Estado: pendiente{% endif %}</p></div>
+    </section>
+    <div class="actions"><button class="btn small outline" type="button" id="worksheet-copy">Copiar mi plan</button><a class="btn small dark" href="{% url 'business_worksheets' %}">Volver a los seis mundos</a></div><p id="worksheet-copy-status" class="small muted" role="status"></p>
+  {% else %}
+    <h2>Tu plan de acción</h2><p>Cuando guardes tus respuestas tendrás un resumen reutilizable aquí. Podrás volver a actualizar tu compromiso o marcarlo ejecutado.</p>
+    <div class="note"><strong>Ejemplo de próxima acción</strong><p>{{ guide.example_action }}</p><strong>Evidencia</strong><p>{{ guide.example_evidence }}</p></div>
+  {% endif %}
+  <h3>Herramienta relacionada</h3><a href="{% if guide.tool.1 %}{% url guide.tool.0 guide.tool.1 %}{% else %}{% url guide.tool.0 %}{% endif %}">{{ guide.tool.2 }} →</a>
+  <p class="muted small">Esta guía es educativa; es un compromiso personal, no una verificación externa de los resultados del negocio.</p>
+</aside>
+</div>
+{% if record %}<section class="panel"><h2>Administrar mi guía</h2><p class="muted">Esta versión es editable. Eliminar borra tus respuestas y compromiso de este mundo.</p><form method="post" action="{% url 'business_worksheet_delete' guide.slug %}">{% csrf_token %}<label><input type="checkbox" name="confirm" value="yes" required style="width:auto"> Confirmo que deseo eliminar esta guía</label><button class="btn outline" type="submit">Eliminar guía</button></form></section>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/worksheets.js' %}" defer></script>{% endblock %}

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, assistant_views, community_views, funnel_views
+from . import views, assistant_views, community_views, funnel_views, worksheet_views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -10,6 +10,9 @@ urlpatterns = [
     path("mentor/prospectos/", funnel_views.prospects, name="mentor_prospects"),
     path("mentor/prospectos/<int:pk>/estado/", funnel_views.change_stage, name="prospect_stage"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("empresa/mundos/", worksheet_views.worksheet_list, name="business_worksheets"),
+    path("empresa/mundos/<slug:slug>/", worksheet_views.worksheet, name="business_worksheet"),
+    path("empresa/mundos/<slug:slug>/eliminar/", worksheet_views.worksheet_delete, name="business_worksheet_delete"),
     path("empresa/termometro/", views.assessment, name="assessment"),
     path("empresa/cotiza/", views.quote, name="quote"),
     path("empresa/indicadores/", views.metrics, name="metrics"),
@@ -30,4 +33,5 @@ urlpatterns = [
     path("mentor/", views.mentor_dashboard, name="mentor_dashboard"),
     path("mentor/estudiantes/<int:student_id>/", views.mentor_student, name="mentor_student"),
 ]
+
 
