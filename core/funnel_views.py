@@ -83,7 +83,7 @@ def tools(request):
     lead = ProspectProfile.objects.filter(user=request.user).first()
     assessment = BusinessAssessment.objects.filter(user=request.user).first()
     recommendations = {
-        "technical": ("Diagnóstico guiado", "diagnosis:new", "Organiza los síntomas y las lecturas de un equipo en un checklist de verificación."),
+        "technical": ("Guías técnicas por equipo", "diagnosis:guide_list", "Organiza tus observaciones con un checklist específico para el equipo."),
         "finance": ("Cotiza con Ganancia", "quote", "Empieza con los costos reales y el margen de un servicio."),
         "sales": ("Planifica tu meta de ventas", "calculators:run", "Convierte tu meta de facturación en ventas y cotizaciones a realizar.", "meta-ventas"),
         "marketing": ("Planifica tu meta de ventas", "calculators:run", "Define cuántas cotizaciones necesitas generar al mes.", "meta-ventas"),
@@ -155,4 +155,5 @@ def change_stage(request, pk):
         ProspectProfile.objects.filter(pk=pk).update(stage=value, updated_at=timezone.now())
         messages.success(request, "Estado actualizado manualmente.")
     return redirect("mentor_prospects")
+
 
