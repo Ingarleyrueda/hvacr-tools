@@ -1,15 +1,17 @@
-"""Authenticate Square events before recording them. Entitlements remain closed."""
+"""Authenticate events; optionally reconcile pre-linked production subscriptions."""
 import base64
 import hashlib
 import hmac
 import json
 import os
 
+from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .models import PaymentEvent
+from . import square_reconcile
 
 
 def verify_signature(secret, notification_url, body, signature):
@@ -49,13 +51,23 @@ def square_webhook(request):
     # Keep only important routing metadata, not customer/payment details.
     data = event.get("data")
     object_id = data.get("id", "") if isinstance(data, dict) else ""
-    PaymentEvent.objects.get_or_create(
-        provider="square",
-        event_id=event_id,
-        defaults={
-            "event_type": event_type,
-            "payload": {"merchant_id": merchant, "object_id": object_id if isinstance(object_id, str) else ""},
-        },
-    )
-    # Receipt does not grant Pro: checkout ownership and verified settlement must be implemented next.
-    return JsonResponse({"status": "received", "access_changed": False})
+    try:
+        with transaction.atomic():
+            receipt, created = PaymentEvent.objects.get_or_create(
+                provider="square",
+                event_id=event_id,
+                defaults={
+                    "event_type": event_type,
+                    "payload": {"merchant_id": merchant, "object_id": object_id if isinstance(object_id, str) else ""},
+                },
+            )
+            changed = False
+            if created:
+                linked, changed = square_reconcile.reconcile_event(event_type, object_id)
+                if linked:
+                    receipt.subscription = linked
+                    receipt.save(update_fields=["subscription"])
+    except square_reconcile.ReconcileError:
+        # Roll back the receipt so Square can retry. Never grant access after a failed lookup.
+        return HttpResponse(status=503)
+    return JsonResponse({"status": "received", "access_changed": changed})
