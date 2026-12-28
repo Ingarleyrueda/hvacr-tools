@@ -306,6 +306,28 @@ class AssistantWorkspaceTests(TestCase):
             self.assertFalse(AssistantRun.objects.exists())
             self.assertFalse(AssistantQuota.objects.exists())
 
+    def test_commercial_ai_is_explicitly_enabled_and_checks_entitlement(self):
+        from datetime import timedelta
+        from billing.models import Plan, Subscription
+        plan = Plan.objects.create(code="mensual", name="Pro", price_usd=29)
+        now = timezone.now()
+        member = Subscription.objects.create(user=self.student, plan=plan, provider_subscription_id="test-pro",
+            status="active", current_period_start=now-timedelta(days=1), current_period_end=now+timedelta(days=29))
+        AssistantQuota.objects.create(key="pilot-lifetime:v1", count=50)
+        with patch("core.assistant_views.ai_available", return_value=True), patch("core.assistant_views.provider_response", return_value="Respuesta Pro de prueba") as provider:
+            with patch.dict("os.environ", {"FDLV_AI_PRO_ENABLED":"0"}):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            with patch.dict("os.environ", {"FDLV_AI_PRO_ENABLED":"1", "FDLV_AI_PRO_MONTHLY_CAP":"1000", "FDLV_AI_PRO_DAILY_CAP":"100"}):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 302)
+                self.assertEqual(AssistantQuota.objects.get(pk="pilot-lifetime:v1").count, 50)
+                self.client.force_login(self.other)
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+                self.client.force_login(self.student)
+                member.current_period_end = now-timedelta(seconds=1)
+                member.save()
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            provider.assert_called_once()
+
     def test_pilot_lifetime_cap(self):
         AssistantQuota.objects.create(key="pilot-lifetime:v1", count=50)
         with self.assertRaises(AssistantLimit):

@@ -155,3 +155,29 @@ class ProMembershipTests(TestCase):
         self.assertFalse(Subscription.objects.exists())
         self.assertFalse(PaymentEvent.objects.exists())
 
+
+
+class SquareWebhookReceiptTests(TestCase):
+    def test_signature_merchant_and_replay_without_pro_activation(self):
+        import json
+        import base64
+        import hashlib
+        import hmac
+        from unittest.mock import patch
+        url = "https://ignicionhvacr.com/billing/square/webhook/"
+        secret = "test-signature-only"
+        endpoint = reverse("square_webhook")
+        event = {"event_id":"test-evt", "type":"invoice.payment_made", "merchant_id":"merchant-test", "data":{"id":"invoice-test", "object":{"private":"DO_NOT_STORE"}}}
+        def post(payload, sign=True):
+            raw = json.dumps(payload).encode()
+            sig = base64.b64encode(hmac.new(secret.encode(), url.encode()+raw, hashlib.sha256).digest()).decode()
+            return self.client.post(endpoint, raw, content_type="application/json", HTTP_X_SQUARE_HMACSHA256_SIGNATURE=sig if sign else "invalid")
+        with patch.dict("os.environ", {"SQUARE_WEBHOOK_SIGNATURE_KEY":secret, "SQUARE_WEBHOOK_NOTIFICATION_URL":url, "SQUARE_MERCHANT_ID":"merchant-test"}):
+            self.assertEqual(post(event, False).status_code, 403)
+            self.assertEqual(post(dict(event, merchant_id="other")).status_code, 403)
+            self.assertFalse(PaymentEvent.objects.exists())
+            for _ in range(2):
+                self.assertEqual(post(event).json(), {"status":"received", "access_changed":False})
+            self.assertEqual(PaymentEvent.objects.count(), 1)
+            self.assertNotIn("DO_NOT_STORE", str(PaymentEvent.objects.get().payload))
+            self.assertFalse(Subscription.objects.exists())

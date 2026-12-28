@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Prueba privada Square · Ignición{% endblock %}
+{% block content %}
+<header class="page-heading"><div><h1>Prueba privada de Square</h1><p class="muted">Sandbox · $29 USD mensuales · Sin cobros reales ni activación de membresías.</p></div><a class="btn secondary" href="{% url 'memberships' %}">Volver a membresías</a></header>
+{% if error %}<p class="note danger">{{ error }}</p>{% endif %}
+<section class="panel"><h2>Conexión</h2>
+{% if connected %}<p class="badge">Square Sandbox conectado</p><p>{{ location.name }} · USD</p>
+{% elif configured %}<p class="note">Credenciales configuradas; falta confirmar la conexión.</p>
+{% else %}<p class="note">Faltan variables Sandbox en Render.</p>{% endif %}
+{% if connected and not test.subscription_id %}<form method="post">{% csrf_token %}<p>Se creará un plan de prueba, un cliente ficticio y una suscripción con tarjeta simulada. No se utilizarán datos reales ni se cobrará dinero.</p>
+<label><input type="checkbox" name="confirm" required> Confirmo la prueba Sandbox.</label><div class="actions"><button class="btn dark" name="action" value="run">Ejecutar prueba mensual de $29</button></div></form>{% endif %}</section>
+{% if test.subscription_id %}<section class="panel"><h2>Resultado de la suscripción simulada</h2><p>ID: {{ test.subscription_id }}</p>{% if result %}<ul><li>Suscripción: {{ result.subscription_state }}</li><li>Factura: {{ result.invoice_state }}</li>{% if result.paid_until %}<li>Pagado hasta: {{ result.paid_until }}</li>{% endif %}</ul>{% if result.fully_paid %}<p class="badge">Pago simulado de $29 confirmado por la factura.</p>{% else %}<p class="note">Square aún no confirmó la factura de $29 pagada.</p>{% endif %}{% endif %}<a class="btn secondary" href="{% url 'square_sandbox' %}">Actualizar estado</a><p class="small muted">Esta prueba no concede acceso Pro real.</p></section>{% endif %}
+{% endblock %}
