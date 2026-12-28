@@ -117,5 +117,22 @@ def inspect_subscription(subscription_id):
         paid = bool(invoice_state == "PAID" and amounts
                     and all(x.get("currency") == "USD" and type(x.get("amount")) is int for x in amounts)
                     and sum(x["amount"] for x in amounts) == AMOUNT)
-    return {"subscription_state": sub.get("status", "Desconocido"), "invoice_state": invoice_state,
-            "fully_paid": paid, "paid_until": sub.get("paid_until_date", "")}
+    state = sub.get("status", "Desconocido")
+    codes = []
+    diagnostic_unavailable = False
+    if state == "DEACTIVATED":
+        try:
+            events = api("GET", "/v2/subscriptions/" + quote(subscription_id, safe="") + "/events")
+            for event in events.get("subscription_events", []):
+                if event.get("subscription_event_type") != "DEACTIVATE_SUBSCRIPTION":
+                    continue
+                code = (event.get("info") or {}).get("code", "")
+                # Do not expose Square's raw detail: it can contain customer identifiers.
+                if isinstance(code, str) and re.fullmatch(r"[A-Z0-9_]{1,100}", code):
+                    codes.append(code)
+        except SandboxError:
+            diagnostic_unavailable = True
+    return {"subscription_state": state, "invoice_state": invoice_state,
+            "fully_paid": paid, "invoiced_through": sub.get("charged_through_date", ""),
+            "deactivation_codes": list(dict.fromkeys(codes)),
+            "diagnostic_unavailable": diagnostic_unavailable}
