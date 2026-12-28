@@ -3,7 +3,7 @@ import json
 import os
 import re
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ORIGIN = "https://connect.squareupsandbox.com"
@@ -63,9 +63,7 @@ def required_id(result, key):
     return value
 
 
-def create_test_subscription(loc, run_key):
-    if loc != os.environ["SQUARE_SANDBOX_LOCATION_ID"].strip() or not re.fullmatch(r"[0-9a-f]{32}", run_key):
-        raise SandboxError("Identificador de prueba no válido.")
+def test_plan_variation():
     plan = api("POST", "/v2/catalog/batch-upsert", {
         "idempotency_key": "ignicion-pro-sandbox-plan-v1",
         "batches": [{"objects": [
@@ -88,6 +86,17 @@ def create_test_subscription(loc, run_key):
     if (len(phases) != 1 or phases[0].get("cadence") != "MONTHLY" or phases[0].get("periods")
             or pricing.get("type") != "STATIC" or pricing.get("price") != {"amount": AMOUNT, "currency": "USD"}):
         raise SandboxError("El precio o periodicidad del plan Sandbox no coincide.")
+    return variation
+
+
+def validate_run(loc, run_key):
+    if loc != os.environ["SQUARE_SANDBOX_LOCATION_ID"].strip() or not re.fullmatch(r"[0-9a-f]{32}", run_key):
+        raise SandboxError("Identificador de prueba no válido.")
+
+
+def create_test_subscription(loc, run_key):
+    validate_run(loc, run_key)
+    variation = test_plan_variation()
     customer = required_id(api("POST", "/v2/customers", {
         "idempotency_key": "cust-" + run_key, "given_name": "Ignicion Sandbox", "family_name": "Test",
         "email_address": "ignicion-sandbox-" + run_key[:12] + "@example.com",
@@ -136,3 +145,63 @@ def inspect_subscription(subscription_id):
             "fully_paid": paid, "invoiced_through": sub.get("charged_through_date", ""),
             "deactivation_codes": list(dict.fromkeys(codes)),
             "diagnostic_unavailable": diagnostic_unavailable}
+
+
+def sandbox_checkout_url(url):
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = urlsplit(url)
+        return (parsed.scheme == "https" and parsed.netloc == "sandbox.square.link"
+                and re.fullmatch(r"/u/[A-Za-z0-9_-]+/?", parsed.path) is not None
+                and not parsed.query and not parsed.fragment)
+    except ValueError:
+        return False
+
+
+def create_test_checkout(loc, run_key):
+    """Create only a Square-hosted Sandbox link for the verified monthly plan."""
+    validate_run(loc, run_key)
+    variation = test_plan_variation()
+    result = api("POST", "/v2/online-checkout/payment-links", {
+        "idempotency_key": "checkout-" + run_key,
+        "quick_pay": {"name": "Ignición PRO · Sandbox mensual",
+                      "price_money": {"amount": AMOUNT, "currency": "USD"},
+                      "location_id": loc},
+        "checkout_options": {"subscription_plan_id": variation, "allow_tipping": False,
+                             "redirect_url": "https://ignicionhvacr.com/billing/square/sandbox/"},
+    })
+    link = result.get("payment_link")
+    if not isinstance(link, dict) or not sandbox_checkout_url(link.get("url")):
+        raise SandboxError("Square no devolvió una URL de checkout Sandbox reconocida.")
+    if not isinstance(link.get("order_id"), str) or not link["order_id"]:
+        raise SandboxError("Square no confirmó la orden del checkout de prueba.")
+    return {"url": link["url"], "order_id": link["order_id"],
+            "link_id": required_id(result, "payment_link"), "variation": variation}
+
+
+def inspect_checkout(order_id, loc):
+    """Verify payment from Square, never from redirect parameters or browser input."""
+    if loc != os.environ["SQUARE_SANDBOX_LOCATION_ID"].strip():
+        raise SandboxError("La ubicación de prueba ya no coincide.")
+    order = api("GET", "/v2/orders/" + quote(order_id, safe="")).get("order", {})
+    if order.get("id") != order_id or order.get("location_id") != loc:
+        raise SandboxError("Square no confirmó la orden de prueba.")
+    result = {"state": order.get("state", "Desconocido"), "fully_paid": False}
+    if order.get("total_money") != {"amount": AMOUNT, "currency": "USD"}:
+        return result
+    tenders = order.get("tenders") or []
+    # The checkout is for one exact payment; do not count partial or duplicate tenders.
+    if len(tenders) != 1 or not isinstance(tenders[0], dict):
+        return result
+    payment_id = tenders[0].get("payment_id")
+    if not isinstance(payment_id, str) or not payment_id:
+        return result
+    payment = api("GET", "/v2/payments/" + quote(payment_id, safe="")).get("payment", {})
+    refunded = payment.get("refunded_money", {"amount": 0, "currency": "USD"})
+    result["fully_paid"] = bool(payment.get("id") == payment_id and payment.get("order_id") == order_id
+        and payment.get("location_id") == loc and payment.get("status") == "COMPLETED"
+        and payment.get("amount_money") == {"amount": AMOUNT, "currency": "USD"}
+        and payment.get("total_money") == {"amount": AMOUNT, "currency": "USD"}
+        and refunded == {"amount": 0, "currency": "USD"})
+    return result
