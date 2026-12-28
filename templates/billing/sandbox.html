@@ -17,7 +17,7 @@
 <form method="post">{% csrf_token %}<label><input type="checkbox" name="confirm" required> Confirmo crear el enlace de pago simulado.</label><div class="actions"><button class="btn dark" name="action" value="checkout">Crear checkout mensual de prueba</button></div></form>
 {% elif checkout.order_id %}
 {% if checkout_result.fully_paid %}<p class="badge">Pago inicial simulado de $29 confirmado en Square.</p><p class="small muted">Esto no verifica renovaciones futuras ni habilita Pro.</p>
-{% else %}<p class="note">Pago inicial aún no confirmado por Square.</p>{% if checkout_url %}<p>Usa únicamente una tarjeta de prueba oficial: Visa 4111 1111 1111 1111, CVV 111, vencimiento futuro y código postal estadounidense válido. Usa datos ficticios.</p><a class="btn dark" href="{{ checkout_url }}" rel="noopener noreferrer">Abrir checkout de Square Sandbox</a>{% endif %}{% endif %}
+{% else %}<p class="note">Pago inicial aún no confirmado por Square.</p>{% if checkout_url %}<p>El checkout alojado de Sandbox es una vista previa: Square puede deshabilitar la tarjeta y el botón de pago. No ingreses datos reales.</p><a class="btn dark" href="{{ checkout_url }}" rel="noopener noreferrer">Ver pantalla de prueba de Square Sandbox</a>{% endif %}{% endif %}
 <a class="btn secondary" href="{% url 'square_sandbox' %}">Actualizar resultado del checkout</a>
 {% endif %}</section>
 {% endblock %}

@@ -1,4 +1,5 @@
 from decimal import Decimal
+import uuid
 
 from django.conf import settings
 from django.db import models
@@ -121,3 +122,17 @@ class ProgramAssignment(models.Model):
         if not self.package and self.mentoring_requests.filter(status="completed").exists():
             return "Sesión utilizada"
         return "Activo"
+
+
+class SquarePilotCheckout(models.Model):
+    """One durable, private production checkout attempt for the named pilot user."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="square_pilot_checkout")
+    attempt_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    location_id = models.CharField(max_length=120)
+    variation_id = models.CharField(max_length=120)
+    link_id = models.CharField(max_length=255, blank=True)
+    order_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
+    subscription = models.OneToOneField(Subscription, null=True, blank=True, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
