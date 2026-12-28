@@ -59,3 +59,26 @@ class SandboxTests(TestCase):
         with patch("billing.square_sandbox.api", side_effect=[{"subscription":{"id":"SUB","invoice_ids":["INV"]}},
                 {"invoice":{"subscription_id":"SUB","status":"PAID","payment_requests":[{"total_completed_amount_money":{"amount":2900,"currency":"USD"}}]}}]):
             self.assertTrue(square_sandbox.inspect_subscription("SUB")["fully_paid"])
+
+    def test_deactivation_diagnostic_uses_code_not_private_detail(self):
+        responses = [
+            {"subscription":{"id":"SUB","status":"DEACTIVATED","charged_through_date":"2026-12-31"}},
+            {"subscription_events":[{"subscription_event_type":"DEACTIVATE_SUBSCRIPTION",
+                                     "info":{"code":"CUSTOMER_NO_EMAIL","detail":"private customer"}}]},
+        ]
+        with patch("billing.square_sandbox.api", side_effect=responses) as api:
+            result = square_sandbox.inspect_subscription("SUB")
+        self.assertEqual(result["deactivation_codes"], ["CUSTOMER_NO_EMAIL"])
+        self.assertEqual(result["invoiced_through"], "2026-12-31")
+        self.assertFalse(result["fully_paid"])
+        self.assertNotIn("private customer", str(result))
+        api.assert_called_with("GET", "/v2/subscriptions/SUB/events")
+
+    def test_diagnostic_failure_does_not_hide_subscription(self):
+        with patch("billing.square_sandbox.api", side_effect=[
+                {"subscription":{"id":"SUB","status":"DEACTIVATED"}},
+                square_sandbox.SandboxError("Unavailable")]):
+            result = square_sandbox.inspect_subscription("SUB")
+        self.assertEqual(result["subscription_state"], "DEACTIVATED")
+        self.assertTrue(result["diagnostic_unavailable"])
+        self.assertFalse(result["fully_paid"])
