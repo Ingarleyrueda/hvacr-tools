@@ -165,6 +165,47 @@ class SquareProductionPilotTests(TestCase):
                     square_pilot.paid_order(attempt,order,"CUS")
         self.assertFalse(Subscription.objects.exists())
 
+    def test_student_checkout_and_ai_are_private_and_require_verified_payment(self):
+        from core.assistant_views import student_paid_pilot_allowed
+        from django.contrib.auth.models import AnonymousUser
+        outsider = User.objects.create_user("outsider")
+        env = dict(self.env, SQUARE_PRO_STUDENT_PILOT_USER_ID=str(self.student.pk), FDLV_AI_PRO_ENABLED="0")
+        with patch.dict("os.environ",env),patch("billing.square_pilot.verify_plan"),patch(
+                "billing.square_pilot.api",return_value={"payment_link":{"id":"STUDENTLINK","order_id":"STUDENTORDER",
+                "url":"https://square.link/u/student"}}) as api:
+            self.client.force_login(outsider)
+            self.assertEqual(self.client.get(self.url).status_code,403)
+            self.assertFalse(student_paid_pilot_allowed(outsider))
+            self.assertFalse(student_paid_pilot_allowed(AnonymousUser()))
+            self.client.force_login(self.student)
+            self.assertContains(self.client.get(reverse("memberships")), "Activar Pro")
+            self.assertFalse(student_paid_pilot_allowed(self.student))
+            self.client.post(self.url,{"action":"start","confirm":"on"})
+            self.assertIn("?returned=1",api.call_args.args[2]["checkout_options"]["redirect_url"])
+            self.assertFalse(Subscription.objects.exists())
+            self.assertContains(self.client.get(self.url+"?returned=1"), 'getElementById("verify-payment").click()')
+            self.assertFalse(student_paid_pilot_allowed(self.student))
+        sub=self.sub()
+        with patch.dict("os.environ",env),patch("billing.square_pilot.api",return_value={"subscriptions":[sub]}),patch(
+                "billing.square_pilot.record",side_effect=[self.order("STUDENTORDER",paid=False),sub,
+                    self.invoice("BILLED"),self.order("BILLED"),self.payment("BILLED")]):
+            link=square_pilot.verify(self.student)
+            self.assertTrue(student_paid_pilot_allowed(self.student))
+            self.assertFalse(student_paid_pilot_allowed(outsider))
+        with patch.dict("os.environ",env),patch("core.assistant_views.ai_available",return_value=True),patch(
+                "core.assistant_views.provider_response",return_value="Respuesta IA ficticia") as provider:
+            url=reverse("assistant_tool",args=["coach"])
+            data={"topic":"team","query":"Caso de prueba","mode":"ai","consent":"on"}
+            self.assertEqual(self.client.post(url,data).status_code,302)
+            provider.assert_called_once()
+            link.status=Subscription.Status.CANCELED
+            link.save(update_fields=["status"])
+            self.assertEqual(self.client.post(url,data).status_code,200)
+            provider.assert_called_once()
+            self.client.force_login(outsider)
+            self.assertEqual(self.client.post(url,data).status_code,200)
+            provider.assert_called_once()
+
     def test_secure_browser_without_origin_keeps_csrf_protection(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.admin)

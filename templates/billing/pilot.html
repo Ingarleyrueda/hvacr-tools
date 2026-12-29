@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Piloto privado de producción · Ignición HVAC/R{% endblock %}
 {% block content %}
-<header class="page-heading"><div><h1>Piloto privado de producción</h1><p class="muted">Ignición HVAC/R Pro · USD 29 cada mes</p></div><span class="badge warn">Dinero real · Solo administrador</span></header>
+<header class="page-heading"><div><h1>Piloto privado de producción</h1><p class="muted">Ignición HVAC/R Pro · USD 29 cada mes</p></div><span class="badge warn">Dinero real · {% if student_pilot %}Estudiante autorizado{% else %}Solo administrador{% endif %}</span></header>
 {% if not enabled %}
 <section class="panel"><h2>Piloto deshabilitado</h2><p class="note">No se crearán enlaces ni se iniciarán cobros. Falta habilitar la configuración de producción en Render.</p></section>
 {% else %}
@@ -14,16 +14,18 @@
 <p class="note">No compartas el enlace. Si ya pagaste, no vuelvas a abrirlo ni hagas otro pago: usa “Verificar pago” primero.</p>
 {% if checkout_url %}<a class="btn dark" href="{{ checkout_url }}" rel="noreferrer noopener">Ir a Square (pago real)</a>{% endif %}
 {% endif %}
-{% if attempt.order_id %}<form method="post">{% csrf_token %}<button class="btn secondary" name="action" value="verify">Verificar pago y suscripción en Square</button></form>{% endif %}
+{% if attempt.order_id %}<form method="post">{% csrf_token %}<button id="verify-payment" class="btn secondary" name="action" value="verify">Verificar pago y suscripción en Square</button></form>{% endif %}
 </section>
 {% endif %}
 {% if linked %}
 <section class="panel"><h2>Resultado de verificación</h2>
 <p>Estado de membresía: {{ linked.get_status_display }}</p>{% if linked.current_period_end %}<p>Acceso hasta: {{ linked.current_period_end|date:"Y-m-d H:i" }}</p>{% endif %}
 {% if verified_access %}<p class="badge">Acceso de membresía verificado</p>{% else %}<p class="note">Actualmente no hay un periodo pagado vigente.</p>{% endif %}
-<p class="small muted">Los administradores ya pueden usar la IA del piloto por su rol. Este resultado verifica el acceso de membresía, no demuestra por sí solo la habilitación de IA para un estudiante.</p>
+{% if student_pilot and verified_access %}<p>Tu membresía Pro se verificó. <a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes de IA</a></p>{% elif not student_pilot %}<p class="small muted">Los administradores ya pueden usar la IA del piloto por su rol. Este resultado verifica el acceso de membresía, no demuestra por sí solo la habilitación de IA para un estudiante.</p>{% endif %}
 <p>Para evitar futuras renovaciones, cancela la suscripción de prueba desde el Dashboard de Square y verifica el estado aquí. La cancelación no implica un reembolso.</p>
 </section>
 {% endif %}
 <a class="btn secondary" href="{% url 'memberships' %}">Volver a membresías</a>
 {% endblock %}
+
+{% block scripts %}{% if auto_verify %}<script>document.getElementById("verify-payment").click();</script>{% endif %}{% endblock %}
