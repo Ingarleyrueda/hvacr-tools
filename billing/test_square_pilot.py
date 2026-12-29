@@ -1,4 +1,8 @@
 from datetime import timedelta
+import base64
+import hashlib
+import hmac
+import json
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -8,7 +12,7 @@ from django.utils import timezone
 
 from . import square_pilot
 from .access import active_subscription
-from .models import Plan, SquarePilotCheckout, Subscription
+from .models import PaymentEvent, Plan, SquarePilotCheckout, Subscription
 
 
 class SquareProductionPilotTests(TestCase):
@@ -183,7 +187,7 @@ class SquareProductionPilotTests(TestCase):
             self.client.post(self.url,{"action":"start","confirm":"on"})
             self.assertIn("?returned=1",api.call_args.args[2]["checkout_options"]["redirect_url"])
             self.assertFalse(Subscription.objects.exists())
-            self.assertContains(self.client.get(self.url+"?returned=1"), 'getElementById("verify-payment").click()')
+            self.assertContains(self.client.get(self.url+"?returned=1"), 'getElementById("auto-verify-form").requestSubmit()')
             self.assertFalse(student_paid_pilot_allowed(self.student))
         sub=self.sub()
         with patch.dict("os.environ",env),patch("billing.square_pilot.api",return_value={"subscriptions":[sub]}),patch(
@@ -205,6 +209,67 @@ class SquareProductionPilotTests(TestCase):
             self.client.force_login(outsider)
             self.assertEqual(self.client.post(url,data).status_code,200)
             provider.assert_called_once()
+
+    def test_student_return_retries_are_bounded_and_never_create_another_checkout(self):
+        self.client.force_login(self.student)
+        SquarePilotCheckout.objects.create(user=self.student,location_id="LOC",variation_id="VAR",
+                        order_id="ORDER",link_id="LINK",checkout_url="https://square.link/u/mock")
+        env=dict(self.env,SQUARE_PRO_STUDENT_PILOT_USER_ID=str(self.student.pk))
+        with patch.dict("os.environ",env),patch("billing.square_pilot.start") as start,patch(
+                "billing.square_pilot.verify",side_effect=square_pilot.PilotError("Factura pendiente")) as verify:
+            page=self.client.get(self.url+"?returned=1")
+            self.assertContains(page,"Estamos confirmando tu pago")
+            self.assertNotContains(page,"https://square.link/u/mock")
+            for i in range(6):
+                response=self.client.post(self.url,{"action":"verify","auto_retry":str(i)})
+                dest=self.url+(f"?returned=1&retry={i+1}" if i<5 else "?pending=1")
+                self.assertRedirects(response,dest)
+            self.assertNotContains(self.client.get(self.url+"?pending=1"),"auto-verify-form")
+            self.assertNotContains(self.client.get(self.url+"?pending=1"),"https://square.link/u/mock")
+            self.assertRedirects(self.client.post(self.url,{"action":"verify","auto_retry":"6"}),self.url)
+            start.assert_not_called()
+            self.assertEqual(verify.call_count,7)
+            self.assertFalse(Subscription.objects.exists())
+
+    def test_signed_paid_invoice_links_only_matching_pending_student_checkout(self):
+        attempt=SquarePilotCheckout.objects.create(user=self.student,location_id="LOC",variation_id="VAR",
+                order_id="ORDER",link_id="LINK",checkout_url="https://square.link/u/mock")
+        env=dict(self.env,SQUARE_PRO_STUDENT_PILOT_USER_ID=str(self.student.pk),
+                 SQUARE_WEBHOOK_SIGNATURE_KEY="secret",SQUARE_WEBHOOK_NOTIFICATION_URL="https://ignicionhvacr.com/billing/square/webhook/")
+        sub=self.sub()
+        invoice=self.invoice("BILLED")
+        checkout=self.order(paid=False)
+        def post(event_id, good=True):
+            raw=json.dumps({"event_id":event_id,"type":"invoice.payment_made","merchant_id":"MERCHANT",
+                            "data":{"id":"INV"}}).encode()
+            sig=base64.b64encode(hmac.new(b"secret",env["SQUARE_WEBHOOK_NOTIFICATION_URL"].encode()+raw,hashlib.sha256).digest()).decode()
+            return self.client.post(reverse("square_webhook"),raw,content_type="application/json",
+                                    HTTP_X_SQUARE_HMACSHA256_SIGNATURE=sig if good else "bad")
+        with patch.dict("os.environ",env),patch("billing.square_reconcile.get_record",return_value=invoice),patch(
+                "billing.square_pilot.api",return_value={"subscriptions":[sub]}) as api:
+            with patch("billing.square_pilot.record") as record:
+                self.assertEqual(post("invalid",False).status_code,403)
+                record.assert_not_called()
+            with patch("billing.square_pilot.record",side_effect=[invoice,checkout,
+                    dict(self.order("BILLED"),fulfillments=[{"type":"DIGITAL","uid":"OTHER"}])]):
+                self.assertFalse(post("unrelated").json()["access_changed"])
+            self.assertFalse(Subscription.objects.exists())
+            with patch("billing.square_pilot.record",side_effect=[invoice,checkout,self.order("BILLED"),
+                    checkout,sub,invoice,self.order("BILLED"),dict(self.payment("BILLED"),status="PENDING")]):
+                self.assertEqual(post("paid").status_code,503)
+            self.assertFalse(PaymentEvent.objects.filter(event_id="paid").exists())
+            self.assertFalse(Subscription.objects.exists())
+            with patch("billing.square_pilot.record",side_effect=[invoice,checkout,self.order("BILLED"),
+                    checkout,sub,invoice,self.order("BILLED"),self.payment("BILLED")]):
+                self.assertTrue(post("paid").json()["access_changed"])
+            attempt.refresh_from_db()
+            self.assertEqual(active_subscription(self.student),attempt.subscription)
+            self.assertIsNone(active_subscription(self.admin))
+            self.assertFalse(post("paid").json()["access_changed"])
+            self.assertEqual(PaymentEvent.objects.get(event_id="paid").subscription_id,attempt.subscription_id)
+            self.assertEqual(Subscription.objects.count(),1)
+            for call in api.call_args_list:
+                self.assertEqual(call.args[:2],("POST","/v2/subscriptions/search"))
 
     def test_secure_browser_without_origin_keeps_csrf_protection(self):
         client = Client(enforce_csrf_checks=True)
