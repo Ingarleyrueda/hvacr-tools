@@ -1,4 +1,4 @@
-"""Real Square checkout, restricted to one named administrator and disabled by default.
+"""Real Square checkout, restricted to named pilot accounts and disabled by default.
 
 This module only creates a hosted checkout link, never submits a payment. The
 buyer must approve and submit payment at Square. No card data enters Django.
@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import square_reconcile
-from .access import PRO_PLAN_CODE
+from .access import PRO_PLAN_CODE, has_pro_access
 from .models import Plan, SquarePilotCheckout, Subscription
 from .square_sandbox import NoRedirect
 
@@ -27,9 +27,15 @@ class PilotError(Exception):
     pass
 
 
+def student_allowed(user):
+    user_id = os.getenv("SQUARE_PRO_STUDENT_PILOT_USER_ID", "").strip()
+    return bool(user_id and user.is_authenticated and user.is_active
+                and not user.is_staff and not user.is_superuser and str(user.pk) == user_id)
+
+
 def allowed(user):
     username = os.getenv("FDLV_AI_PILOT_USERNAME", "").strip()
-    return bool(username and user.is_authenticated and user.is_active and user.is_staff
+    return student_allowed(user) or bool(username and user.is_authenticated and user.is_active and user.is_staff
                 and user.get_username() == username)
 
 
@@ -127,6 +133,8 @@ def start(user):
         raise PilotError("Piloto no autorizado o deshabilitado.")
     loc, variation = settings_ids()
     exact_local_plan()
+    if student_allowed(user) and has_pro_access(user):
+        raise PilotError("Ya tienes acceso Pro; no crees otro cobro.")
     # Persist the idempotency key before making any external write. Reuse it after
     # timeouts and protect concurrent requests; never reset an attempt automatically.
     attempt, _ = SquarePilotCheckout.objects.get_or_create(user=user,
@@ -144,7 +152,8 @@ def start(user):
             "quick_pay": {"name": "Ignición HVAC/R Pro · Mensual",
                           "price_money": MONEY, "location_id": loc},
             "checkout_options": {"subscription_plan_id": variation, "allow_tipping": False,
-                                 "redirect_url": "https://ignicionhvacr.com/billing/square/pilot/"},
+                                 "redirect_url": ("https://ignicionhvacr.com/billing/square/pilot/?returned=1"
+                                                  if student_allowed(user) else "https://ignicionhvacr.com/billing/square/pilot/")},
         }).get("payment_link")
         if not isinstance(data, dict) or not safe_url(data.get("url")):
             raise PilotError("Square no confirmó un enlace de pago de producción reconocido.")
