@@ -104,7 +104,7 @@ def commercial_ai_limits():
     return (month, day) if month >= PRO_MONTHLY_AI_LIMIT and day >= PRO_DAILY_AI_LIMIT else None
 
 
-def reserve_usage(user_id, commercial=False):
+def reserve_usage(user_id, commercial=False, paid_student_pilot=False):
     today = timezone.localdate()
     if commercial:
         caps = commercial_ai_limits()
@@ -112,6 +112,9 @@ def reserve_usage(user_id, commercial=False):
             raise AssistantUnavailable("La IA Pro todavía no está habilitada.")
         month, day = caps
         specs = [(f"pro-month:{today:%Y-%m}", month), (f"pro-day:{today:%Y-%m-%d}", day)]
+    elif paid_student_pilot:
+        specs = [(f"paid-student-pilot-month:{user_id}:{today:%Y-%m}", PRO_MONTHLY_AI_LIMIT),
+                 (f"paid-student-pilot-day:{user_id}:{today:%Y-%m-%d}", PRO_DAILY_AI_LIMIT)]
     else:
         specs = [
             ("pilot-lifetime:v1", 50),
