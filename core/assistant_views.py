@@ -8,7 +8,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from billing.access import has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
+from billing import square_pilot
+from billing.models import SquarePilotCheckout
+from billing.access import active_subscription, has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from .assistant import TOOLS, ai_available, guided_response, provider_response, reserve_usage, commercial_ai_limits, AssistantLimit, AssistantUnavailable
 from .models import AssistantRun, BusinessAssessment
 
@@ -27,8 +29,17 @@ def paid_ai_allowed(user):
     return bool(commercial_ai_limits() and not user.is_staff and has_pro_access(user))
 
 
+def student_paid_pilot_allowed(user):
+    if not square_pilot.student_allowed(user) or not square_pilot.configured():
+        return False
+    membership = active_subscription(user)
+    return bool(membership and membership.provider == "square"
+                and SquarePilotCheckout.objects.filter(user=user, subscription=membership,
+                    verified_at__isnull=False).exists())
+
+
 def ai_allowed(user):
-    return pilot_ai_allowed(user) or paid_ai_allowed(user)
+    return pilot_ai_allowed(user) or paid_ai_allowed(user) or student_paid_pilot_allowed(user)
 
 
 class AssistantForm(forms.Form):
@@ -87,7 +98,8 @@ def assistant_tool(request, tool):
             if mode == "ai":
                 if not ai_available() or not ai_allowed(request.user):
                     raise AssistantUnavailable("La IA no está disponible para tu cuenta.")
-                reserve_usage(request.user.pk, commercial=paid_ai_allowed(request.user))
+                reserve_usage(request.user.pk, commercial=paid_ai_allowed(request.user),
+                              paid_student_pilot=student_paid_pilot_allowed(request.user))
                 result = provider_response(tool, topic, query, context)
             else:
                 if AssistantRun.objects.filter(user=request.user, mode="guided", created_at__date=timezone.localdate()).count() >= 30:
