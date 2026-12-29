@@ -155,20 +155,51 @@ def start(user):
         return attempt
 
 
-def paid_order(attempt):
-    order = record("orders", attempt.order_id, "order")
+def check_order(attempt, order):
     if order.get("location_id") != attempt.location_id or order.get("total_money") != MONEY:
         raise PilotError("Importe o sucursal de la orden no coincide.")
+
+
+def paid_order(attempt, order, customer=None):
+    check_order(attempt, order)
     tenders = order.get("tenders") or []
     if len(tenders) != 1 or not isinstance(tenders[0], dict) or not tenders[0].get("payment_id"):
         raise PilotError("Square aún no confirmó un pago único para esta orden. No vuelvas a pagar.")
     payment = record("payments", required_identifier(tenders[0]["payment_id"]), "payment")
-    if (payment.get("order_id") != attempt.order_id or payment.get("location_id") != attempt.location_id
+    if (payment.get("order_id") != order["id"] or payment.get("location_id") != attempt.location_id
             or payment.get("status") != "COMPLETED" or payment.get("amount_money") != MONEY
             or payment.get("total_money") != MONEY
             or payment.get("refunded_money", {"amount": 0, "currency": "USD"}) != {"amount": 0, "currency": "USD"}):
         raise PilotError("El pago inicial de $29 no está confirmado. No vuelvas a pagar.")
-    return required_identifier(payment.get("customer_id"))
+    paid_customer = required_identifier(payment.get("customer_id"))
+    if (customer and paid_customer != customer) or (order.get("customer_id") and order["customer_id"] != paid_customer):
+        raise PilotError("El cliente del pago no coincide con la orden.")
+    return paid_customer
+
+
+def digital_fulfillment_uid(order):
+    fulfillments = order.get("fulfillments") or []
+    if len(fulfillments) != 1 or not isinstance(fulfillments[0], dict) or fulfillments[0].get("type") != "DIGITAL":
+        raise PilotError("No se identificó el servicio digital único de la orden.")
+    return required_identifier(fulfillments[0].get("uid"))
+
+
+def check_subscription_order(attempt, checkout, billed, customer):
+    # Square can copy the hosted checkout order into a separate invoice order.
+    # A unique shared digital fulfillment ID is required, not just same price/customer.
+    for order in (checkout, billed):
+        check_order(attempt, order)
+        if order.get("customer_id") != customer:
+            raise PilotError("El cliente de la orden no coincide.")
+        items = order.get("line_items") or []
+        if (len(items) != 1 or not isinstance(items[0], dict)
+                or items[0].get("name") != "Ignición HVAC/R Pro · Mensual"
+                or items[0].get("quantity") != "1" or items[0].get("total_money") != MONEY):
+            raise PilotError("El servicio de la orden no coincide.")
+    if (digital_fulfillment_uid(checkout) != digital_fulfillment_uid(billed)
+            or (checkout.get("source") or {}).get("name") != (billed.get("source") or {}).get("name")
+            or not (checkout.get("source") or {}).get("name")):
+        raise PilotError("No se confirmó la relación exacta entre las órdenes. No vuelvas a pagar.")
 
 
 def matching_subscription(attempt, customer):
@@ -195,13 +226,13 @@ def matching_subscription(attempt, customer):
     if len(ids) != 1:
         raise PilotError("La primera factura no está identificada de forma única.")
     inv = record("invoices", required_identifier(ids[0]), "invoice")
-    # Strict proof by order ID, not email, name or the browser redirect.
-    if (inv.get("subscription_id") != sub["id"] or inv.get("order_id") != attempt.order_id
+    if (inv.get("subscription_id") != sub["id"]
             or inv.get("location_id") != attempt.location_id
             or (inv.get("primary_recipient") or {}).get("customer_id") != customer
             or not square_reconcile.exact_paid(inv)):
         raise PilotError("No se confirmó la relación exacta entre factura, orden y suscripción. No vuelvas a pagar.")
-    return sub
+    required_identifier(inv.get("order_id"))
+    return sub, inv
 
 
 @transaction.atomic
@@ -221,8 +252,20 @@ def verify(user):
         if not reconciled:
             raise PilotError("No fue posible reconciliar la suscripción.")
         return reconciled
-    customer = paid_order(attempt)
-    sub = matching_subscription(attempt, customer)
+    checkout = record("orders", attempt.order_id, "order")
+    check_order(attempt, checkout)
+    customer = checkout.get("customer_id")
+    if customer:
+        customer = required_identifier(customer)
+    else:
+        customer = paid_order(attempt, checkout)
+    sub, invoice = matching_subscription(attempt, customer)
+    if invoice["order_id"] == attempt.order_id:
+        paid_order(attempt, checkout, customer)
+    else:
+        billed = record("orders", invoice["order_id"], "order")
+        check_subscription_order(attempt, checkout, billed, customer)
+        paid_order(attempt, billed, customer)
     period = square_reconcile.verified_period(sub)
     if not period or not period[0] <= timezone.now() < period[1]:
         raise PilotError("Square no confirmó el periodo pagado.")
