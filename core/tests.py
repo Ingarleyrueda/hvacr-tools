@@ -328,6 +328,46 @@ class AssistantWorkspaceTests(TestCase):
                 self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
             provider.assert_called_once()
 
+    def test_private_student_trial_is_limited_and_never_grants_membership(self):
+        from datetime import timedelta
+        from billing.access import has_pro_access
+        from billing.models import Subscription
+        future = (timezone.now() + timedelta(hours=24)).isoformat()
+        env = {"FDLV_AI_STUDENT_TEST_USER_ID": str(self.student.pk),
+               "FDLV_AI_STUDENT_TEST_UNTIL": future, "FDLV_AI_PRO_ENABLED": "0"}
+        with patch.dict("os.environ", env), patch("core.assistant_views.ai_available", return_value=True), patch(
+                "core.assistant_views.provider_response", return_value="Respuesta privada ficticia") as provider:
+            self.assertFalse(has_pro_access(self.student))
+            self.assertContains(self.client.get(reverse("assistant_home")), "Acceso privado de prueba")
+            self.assertEqual(self.post_tool("coach", "team", mode="ai").status_code, 200)
+            provider.assert_not_called()
+            self.client.force_login(self.other)
+            self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            provider.assert_not_called()
+            self.client.force_login(self.student)
+            for _ in range(5):
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 302)
+            self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            self.assertEqual(provider.call_count, 5)
+            self.assertFalse(Subscription.objects.exists())
+            self.assertFalse(AssistantQuota.objects.filter(key="pilot-lifetime:v1").exists())
+            self.assertFalse(AssistantQuota.objects.filter(key__startswith="pro-month:").exists())
+            with patch.dict("os.environ", {"FDLV_AI_STUDENT_TEST_UNTIL": (timezone.now()-timedelta(seconds=1)).isoformat()}):
+                self.assertNotContains(self.client.get(reverse("assistant_home")), "Acceso privado de prueba")
+                self.assertEqual(self.post_tool("coach", "team", mode="ai", consent="on").status_code, 200)
+            self.assertEqual(provider.call_count, 5)
+
+    def test_student_trial_fails_closed_for_bad_expiry_or_staff(self):
+        from datetime import timedelta
+        from core.assistant_views import student_test_allowed
+        with patch.dict("os.environ", {"FDLV_AI_STUDENT_TEST_USER_ID": str(self.student.pk)}):
+            for expiry in ("", "invalid", "2027-01-01T00:00:00", "2027-13-99T00:00:00Z"):
+                with patch.dict("os.environ", {"FDLV_AI_STUDENT_TEST_UNTIL": expiry}):
+                    self.assertFalse(student_test_allowed(self.student))
+            self.student.is_staff = True
+            with patch.dict("os.environ", {"FDLV_AI_STUDENT_TEST_UNTIL": (timezone.now()+timedelta(hours=24)).isoformat()}):
+                self.assertFalse(student_test_allowed(self.student))
+
     def test_pilot_lifetime_cap(self):
         AssistantQuota.objects.create(key="pilot-lifetime:v1", count=50)
         with self.assertRaises(AssistantLimit):
