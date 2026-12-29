@@ -211,7 +211,7 @@ def check_subscription_order(attempt, checkout, billed, customer):
         raise PilotError("No se confirmó la relación exacta entre las órdenes. No vuelvas a pagar.")
 
 
-def matching_subscription(attempt, customer):
+def matching_subscription(attempt, customer, expected_subscription_id=None):
     result = api("POST", "/v2/subscriptions/search", {"query": {"filter": {
         "customer_ids": [customer], "location_ids": [attempt.location_id]}}, "limit": 100})
     if result.get("cursor"):
@@ -219,6 +219,8 @@ def matching_subscription(attempt, customer):
     matches = []
     for item in result.get("subscriptions") or []:
         if not isinstance(item, dict) or item.get("plan_variation_id") != attempt.variation_id:
+            continue
+        if expected_subscription_id and item.get("id") != expected_subscription_id:
             continue
         if item.get("customer_id") != customer or item.get("location_id") != attempt.location_id:
             continue
@@ -245,7 +247,7 @@ def matching_subscription(attempt, customer):
 
 
 @transaction.atomic
-def verify(user):
+def verify(user, expected_subscription_id=None, expected_invoice_id=None):
     if not allowed(user) or not configured():
         raise PilotError("Piloto no autorizado o deshabilitado.")
     attempt = SquarePilotCheckout.objects.select_for_update().filter(user=user).first()
@@ -254,6 +256,8 @@ def verify(user):
     check_attempt(attempt)
     if attempt.subscription_id:
         linked = attempt.subscription
+        if expected_subscription_id and linked.provider_subscription_id != expected_subscription_id:
+            raise PilotError("La suscripción del evento no coincide.")
         try:
             reconciled, _ = square_reconcile.reconcile_event("subscription.updated", linked.provider_subscription_id)
         except square_reconcile.ReconcileError:
@@ -268,7 +272,9 @@ def verify(user):
         customer = required_identifier(customer)
     else:
         customer = paid_order(attempt, checkout)
-    sub, invoice = matching_subscription(attempt, customer)
+    sub, invoice = matching_subscription(attempt, customer, expected_subscription_id)
+    if expected_invoice_id and invoice["id"] != expected_invoice_id:
+        raise PilotError("La factura del evento no coincide.")
     if invoice["order_id"] == attempt.order_id:
         paid_order(attempt, checkout, customer)
     else:
@@ -287,3 +293,36 @@ def verify(user):
     attempt.verified_at = timezone.now()
     attempt.save(update_fields=["subscription", "verified_at"])
     return link
+
+
+def link_paid_invoice(object_id):
+    """Only a configured student's existing checkout can be bound by an event.
+
+    The caller must authenticate the Square event. Its ID is just a lookup hint;
+    the same trusted API, order/fulfillment and payment checks used by verify()
+    still apply. No user or subscription is selected by an event's email.
+    """
+    user_id = os.getenv("SQUARE_PRO_STUDENT_PILOT_USER_ID", "").strip()
+    if not configured() or not user_id.isdecimal() or len(user_id) > 10:
+        return None
+    attempt = (SquarePilotCheckout.objects.select_for_update().select_related("user")
+               .filter(user_id=int(user_id), subscription__isnull=True, order_id__isnull=False).first())
+    if not attempt or not attempt.order_id or not student_allowed(attempt.user):
+        return None
+    check_attempt(attempt)
+    invoice = record("invoices", required_identifier(object_id), "invoice")
+    if invoice.get("location_id") != attempt.location_id or not invoice.get("subscription_id"):
+        return None
+    order_id = required_identifier(invoice.get("order_id"))
+    checkout = record("orders", attempt.order_id, "order")
+    # Before invoking full verification, establish that this event concerns the
+    # durable checkout. Unrelated invoices must not grant access or cause retries.
+    if order_id != attempt.order_id:
+        billed = record("orders", order_id, "order")
+        try:
+            if digital_fulfillment_uid(checkout) != digital_fulfillment_uid(billed):
+                return None
+        except PilotError:
+            return None
+    return verify(attempt.user, expected_subscription_id=required_identifier(invoice["subscription_id"]),
+                  expected_invoice_id=required_identifier(invoice["id"]))
