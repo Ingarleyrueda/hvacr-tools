@@ -1,4 +1,4 @@
-"""Authenticate events; optionally reconcile pre-linked production subscriptions."""
+"""Authenticate events; reconcile existing subscriptions or the authorized pending student checkout."""
 import base64
 import hashlib
 import hmac
@@ -11,7 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .models import PaymentEvent
-from . import square_reconcile
+from . import square_reconcile, square_pilot
 
 
 def verify_signature(secret, notification_url, body, signature):
@@ -64,10 +64,13 @@ def square_webhook(request):
             changed = False
             if created:
                 linked, changed = square_reconcile.reconcile_event(event_type, object_id)
+                if not linked and event_type == "invoice.payment_made":
+                    linked = square_pilot.link_paid_invoice(object_id)
+                    changed = bool(linked)
                 if linked:
                     receipt.subscription = linked
                     receipt.save(update_fields=["subscription"])
-    except square_reconcile.ReconcileError:
+    except (square_reconcile.ReconcileError, square_pilot.PilotError):
         # Roll back the receipt so Square can retry. Never grant access after a failed lookup.
         return HttpResponse(status=503)
     return JsonResponse({"status": "received", "access_changed": changed})
