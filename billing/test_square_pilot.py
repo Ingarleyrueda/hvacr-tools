@@ -2,7 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -134,3 +134,22 @@ class SquareProductionPilotTests(TestCase):
             with self.assertRaises(square_pilot.PilotError):
                 square_pilot.paid_order(attempt)
         self.assertFalse(Subscription.objects.exists())
+
+    def test_secure_browser_without_origin_keeps_csrf_protection(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        with patch.dict("os.environ", self.env), patch("billing.square_pilot.start") as start:
+            page = client.get(self.url, secure=True)
+            self.assertEqual(page["Referrer-Policy"], "same-origin")
+            token = client.cookies["csrftoken"].value
+            post_data = {"action": "start", "confirm": "on", "csrfmiddlewaretoken": token}
+            self.assertEqual(client.post(self.url, post_data, secure=True).status_code, 403)
+            self.assertEqual(client.post(self.url, post_data, secure=True,
+                                         HTTP_REFERER="https://other.example/").status_code, 403)
+            self.assertEqual(client.post(self.url, {"action":"start","confirm":"on"}, secure=True,
+                                         HTTP_REFERER="https://testserver"+self.url).status_code, 403)
+            start.assert_not_called()
+            response = client.post(self.url, post_data, secure=True,
+                                   HTTP_REFERER="https://testserver"+self.url)
+            self.assertEqual(response.status_code, 302)
+            start.assert_called_once()

@@ -40,5 +40,7 @@ def pilot(request):
     response = render(request, "billing/pilot.html", {"enabled": enabled, "attempt": attempt,
                   "checkout_url": checkout_url, "linked": linked,
                   "verified_access": bool(linked and active_subscription(request.user) == linked)})
-    response["Referrer-Policy"] = "no-referrer"
+    # Same-origin POSTs need a Referer when Origin is absent (Django HTTPS CSRF).
+    # External checkout already has rel=noreferrer; never disclose it cross-origin.
+    response["Referrer-Policy"] = "same-origin"
     return response
