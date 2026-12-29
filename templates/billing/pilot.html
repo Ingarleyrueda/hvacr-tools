@@ -12,8 +12,10 @@
 <p class="badge">Suscripción vinculada a tu cuenta</p>
 {% else %}
 <p class="note">No compartas el enlace. Si ya pagaste, no vuelvas a abrirlo ni hagas otro pago: usa “Verificar pago” primero.</p>
+{% if auto_verify %}<p role="status">Estamos confirmando tu pago con Square. No cierres esta página ni vuelvas a pagar.</p>{% elif pending %}<p role="status">El pago continúa pendiente de verificación. No vuelvas a pagar.</p>{% endif %}
 {% if checkout_url %}<a class="btn dark" href="{{ checkout_url }}" rel="noreferrer noopener">Ir a Square (pago real)</a>{% endif %}
 {% endif %}
+{% if auto_verify %}<form method="post" id="auto-verify-form" action="{% url 'square_pilot' %}">{% csrf_token %}<input type="hidden" name="action" value="verify"><input type="hidden" name="auto_retry" value="{{ retry }}"></form>{% endif %}
 {% if attempt.order_id %}<form method="post">{% csrf_token %}<button id="verify-payment" class="btn secondary" name="action" value="verify">Verificar pago y suscripción en Square</button></form>{% endif %}
 </section>
 {% endif %}
@@ -28,4 +30,4 @@
 <a class="btn secondary" href="{% url 'memberships' %}">Volver a membresías</a>
 {% endblock %}
 
-{% block scripts %}{% if auto_verify %}<script>document.getElementById("verify-payment").click();</script>{% endif %}{% endblock %}
+{% block scripts %}{% if auto_verify %}<script>setTimeout(function () { document.getElementById("auto-verify-form").requestSubmit(); }, {{ auto_delay }});</script>{% endif %}{% endblock %}
