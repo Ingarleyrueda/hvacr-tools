@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Membresías · FUERA DE LA VAN{% endblock %}
 {% block content %}
-<header class="page-heading"><div><h1>Tu siguiente nivel empresarial</h1><p class="muted">Herramientas empresariales por suscripción y programas de mentoría FUERA DE LA VAN.</p></div><span class="badge warn">Piloto · sin cobros</span></header>
+<header class="page-heading"><div><h1>Tu siguiente nivel empresarial</h1><p class="muted">Herramientas empresariales por suscripción y programas de mentoría FUERA DE LA VAN.</p></div><span class="badge warn">{% if student_pilot %}Piloto privado · pago real{% else %}Piloto · sin cobros{% endif %}</span></header>
 <section class="section-block">
   <h2>Membresías del software</h2>
   <div class="two-col">
     <article class="card membership-card"><h3>Free</h3><strong class="metric">$0 USD</strong><ul><li>Termómetro Empresarial y Cotiza con Ganancia</li><li>Calculadoras HVAC/R</li><li>Guías empresariales de los seis mundos</li><li>Guías locales de los asistentes</li></ul>{% if user.is_authenticated %}<a class="btn dark" href="{% url 'funnel_tools' %}">Abrir herramientas</a>{% else %}<a class="btn dark" href="{% url 'funnel_start' %}">Crear cuenta gratuita</a>{% endif %}</article>
-    <article class="card membership-card"><h3>Pro</h3><strong class="metric">${{ pro_price }} USD/mes</strong><ul><li>Todo lo incluido en Free</li><li>Asistentes con IA conectada (hasta {{ pro_monthly_limit }} consultas al mes, {{ pro_daily_limit }} al día; sujeto a disponibilidad)</li><li>Indicadores empresariales y plan de 90 días</li><li>Incluido durante los acompañamientos activos de 6 meses</li></ul>{% if pro_access %}<p class="badge">Acceso Pro habilitado</p><a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a>{% else %}<p class="note">Próximamente: suscripción mensual. La compra y renovación automática aún no están habilitadas.</p>{% endif %}</article>
+    <article class="card membership-card"><h3>Pro</h3><strong class="metric">${{ pro_price }} USD/mes</strong><ul><li>Todo lo incluido en Free</li><li>Asistentes con IA conectada (hasta {{ pro_monthly_limit }} consultas al mes, {{ pro_daily_limit }} al día; sujeto a disponibilidad)</li><li>Indicadores empresariales y plan de 90 días</li><li>Incluido durante los acompañamientos activos de 6 meses</li></ul>{% if pro_access %}<p class="badge">Acceso Pro habilitado</p><a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a>{% elif student_pilot %}<a class="btn dark" href="{% url 'square_pilot' %}">Activar Pro · $29/mes</a><p class="note">Compra privada de prueba y renovación automática a través de Square.</p>{% else %}<p class="note">Próximamente: suscripción mensual. La compra y renovación automática aún no están habilitadas.</p>{% endif %}</article>
   </div>
   <p class="small muted">Durante el piloto, los usuarios registrados conservan sus herramientas actuales. Los asistentes de IA requieren acceso Pro y activación del servicio.</p>
 </section>
 <h2>Programas de mentoría personalizados</h2>
-<p class="note">Registra tu interés en la modalidad que necesitas. Esta plataforma piloto no cobra, no solicita tarjeta ni activa automáticamente un acompañamiento.</p>
+<p class="note">Registra tu interés en la modalidad que necesitas. Estas solicitudes no realizan cobros, no solicitan tarjeta ni activan automáticamente un acompañamiento.</p>
 {% if program %}<section class="panel"><h2>Tu programa verificado</h2><p>{{ program.get_tier_display }} · {{ program.status_label }}</p><a href="{% url 'academy:list' %}">Solicitar sesión de mi programa</a></section>{% endif %}
 {% if subscription %}<section class="panel"><h2>Tu suscripción existente</h2><p>{{ subscription.plan.name }} · {{ subscription.get_status_display }}</p></section>{% endif %}
 {% if interest and interest.status != "withdrawn" %}<section class="panel"><h2>Tu solicitud de información</h2><p>{{ interest.get_tier_display }} · {{ interest.get_status_display }}</p><form method="post">{% csrf_token %}<button class="btn outline small" name="action" value="withdraw">Retirar solicitud</button></form></section>{% endif %}
