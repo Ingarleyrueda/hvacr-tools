@@ -8,5 +8,5 @@
 <article class="card assistant-card"><h2>{{ info.title }}</h2><p>{{ info.description }}</p><a class="btn dark" href="{% url 'assistant_tool' key %}">Abrir asistente →</a></article>
 {% endfor %}
 </div>
-<p class="note">{% if not pro_access %}La membresía Pro incluirá las respuestas con IA. <a href="{% url 'memberships' %}">Ver membresías</a>. {% endif %}{% if available %}Puedes elegir una guía local o solicitar IA conectada. Las respuestas de IA pueden equivocarse; valida antes de actuar.{% else %}La generación con IA aún no está disponible para tu cuenta. Puedes utilizar todas las guías locales sin consumo de API. No son respuestas de un modelo de IA.{% endif %}</p>
+<p class="note">{% if student_test %}Acceso privado de prueba: hasta 5 consultas en total. No se ha creado una membresía ni se realizará un cobro. {% elif not pro_access %}La membresía Pro incluirá las respuestas con IA. <a href="{% url 'memberships' %}">Ver membresías</a>. {% endif %}{% if available %}Puedes elegir una guía local o solicitar IA conectada. Las respuestas de IA pueden equivocarse; valida antes de actuar.{% else %}La generación con IA aún no está disponible para tu cuenta. Puedes utilizar todas las guías locales sin consumo de API. No son respuestas de un modelo de IA.{% endif %}</p>
 {% endblock %}
