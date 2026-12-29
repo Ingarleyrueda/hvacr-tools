@@ -37,7 +37,11 @@ def pilot(request):
     linked = attempt.subscription if attempt and attempt.subscription_id else None
     checkout_url = attempt.checkout_url if (enabled and attempt and not linked
                                            and square_pilot.safe_url(attempt.checkout_url)) else ""
+    is_student = square_pilot.student_allowed(request.user)
+    auto_verify = bool(is_student and enabled and attempt and attempt.order_id and not linked
+                       and request.GET.get("returned") == "1")
     response = render(request, "billing/pilot.html", {"enabled": enabled, "attempt": attempt,
+                  "student_pilot": is_student, "auto_verify": auto_verify,
                   "checkout_url": checkout_url, "linked": linked,
                   "verified_access": bool(linked and active_subscription(request.user) == linked)})
     # Same-origin POSTs need a Referer when Origin is absent (Django HTTPS CSRF).
