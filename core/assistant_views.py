@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_http_methods, require_POST
 
 from billing.access import has_pro_access, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
@@ -27,8 +28,23 @@ def paid_ai_allowed(user):
     return bool(commercial_ai_limits() and not user.is_staff and has_pro_access(user))
 
 
+def student_test_allowed(user):
+    """Temporary non-billing test; never grants a subscription or staff privileges."""
+    if not user.is_authenticated or not user.is_active or user.is_staff or user.is_superuser:
+        return False
+    user_id = os.getenv("FDLV_AI_STUDENT_TEST_USER_ID", "").strip()
+    if not user_id or user_id != str(user.pk):
+        return False
+    try:
+        until = parse_datetime(os.getenv("FDLV_AI_STUDENT_TEST_UNTIL", ""))
+    except (TypeError, ValueError):
+        return False
+    return bool(until and timezone.is_aware(until) and timezone.now() < until
+                and not has_pro_access(user))
+
+
 def ai_allowed(user):
-    return pilot_ai_allowed(user) or paid_ai_allowed(user)
+    return pilot_ai_allowed(user) or paid_ai_allowed(user) or student_test_allowed(user)
 
 
 class AssistantForm(forms.Form):
@@ -61,7 +77,7 @@ class AssistantForm(forms.Form):
 @login_required
 def assistant_home(request):
     pro_access = has_pro_access(request.user)
-    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and ai_allowed(request.user), "pro_access": pro_access})
+    return render(request, "core/assistant_home.html", {"tools": TOOLS.items(), "available": ai_available() and ai_allowed(request.user), "pro_access": pro_access, "student_test": student_test_allowed(request.user)})
 
 
 @login_required
@@ -87,7 +103,8 @@ def assistant_tool(request, tool):
             if mode == "ai":
                 if not ai_available() or not ai_allowed(request.user):
                     raise AssistantUnavailable("La IA no está disponible para tu cuenta.")
-                reserve_usage(request.user.pk, commercial=paid_ai_allowed(request.user))
+                reserve_usage(request.user.pk, commercial=paid_ai_allowed(request.user),
+                              student_test=student_test_allowed(request.user))
                 result = provider_response(tool, topic, query, context)
             else:
                 if AssistantRun.objects.filter(user=request.user, mode="guided", created_at__date=timezone.localdate()).count() >= 30:
@@ -97,7 +114,7 @@ def assistant_tool(request, tool):
             return redirect("assistant_result", run_id=item.pk)
         except (AssistantLimit, AssistantUnavailable) as exc:
             form.add_error(None, str(exc))
-    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available, "pro_access": pro_access, "pilot_ai": pilot_ai_allowed(request.user), "monthly_limit": PRO_MONTHLY_AI_LIMIT, "daily_limit": PRO_DAILY_AI_LIMIT,
+    return render(request, "core/assistant_tool.html", {"tool": tool, "info": info, "topics": info["topics"].items(), "form": form, "available": available, "pro_access": pro_access, "pilot_ai": pilot_ai_allowed(request.user), "student_test": student_test_allowed(request.user), "monthly_limit": PRO_MONTHLY_AI_LIMIT, "daily_limit": PRO_DAILY_AI_LIMIT,
         "history": AssistantRun.objects.filter(user=request.user, tool=tool)[:10]})
 
 
