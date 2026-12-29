@@ -99,40 +99,70 @@ class SquareProductionPilotTests(TestCase):
                 "payment_requests":[{"computed_amount_money":{"amount":2900,"currency":"USD"},
                                      "total_completed_amount_money":{"amount":2900,"currency":"USD"}}]}
 
+    def order(self, order_id="ORDER", paid=True):
+        return {"id":order_id,"location_id":"LOC","customer_id":"CUS","total_money":square_pilot.MONEY,
+                "tenders":[{"payment_id":"PAY"}] if paid else [],
+                "line_items":[{"name":"Ignición HVAC/R Pro · Mensual","quantity":"1","total_money":square_pilot.MONEY}],
+                "fulfillments":[{"type":"DIGITAL","uid":"FULFILLMENT"}],"source":{"name":"Ignicion HVACR"}}
+
+    def payment(self, order_id="ORDER"):
+        return {"id":"PAY","order_id":order_id,"location_id":"LOC","status":"COMPLETED","customer_id":"CUS",
+                "amount_money":square_pilot.MONEY,"total_money":square_pilot.MONEY}
+
     def test_payment_association_and_verified_access(self):
         attempt=self.attempt()
         sub=self.sub()
-        order={"id":"ORDER","location_id":"LOC","total_money":{"amount":2900,"currency":"USD"},
-               "tenders":[{"payment_id":"PAY"}]}
-        payment={"id":"PAY","order_id":"ORDER","location_id":"LOC","status":"COMPLETED","customer_id":"CUS",
-                 "amount_money":{"amount":2900,"currency":"USD"},"total_money":{"amount":2900,"currency":"USD"}}
         with patch.dict("os.environ",self.env),patch("billing.square_pilot.api",return_value={"subscriptions":[sub]}),patch(
-                "billing.square_pilot.record",side_effect=[order,payment,sub,self.invoice()]):
+                "billing.square_pilot.record",side_effect=[self.order(),sub,self.invoice(),self.payment()]):
             link=square_pilot.verify(self.admin)
             self.assertEqual(active_subscription(self.admin),link)
             self.assertIsNone(active_subscription(self.student))
             attempt.refresh_from_db()
             self.assertEqual(attempt.subscription_id,link.pk)
 
-    def test_different_invoice_order_denies_and_does_not_attach(self):
+    def test_square_invoice_order_copy_confirmed(self):
+        attempt=self.attempt()
+        sub=self.sub()
+        with patch.dict("os.environ",self.env),patch("billing.square_pilot.api",return_value={"subscriptions":[sub]}) as api,patch(
+                "billing.square_pilot.record",side_effect=[self.order(paid=False),sub,self.invoice("BILLED"),
+                    self.order("BILLED"),self.payment("BILLED")]):
+            link=square_pilot.verify(self.admin)
+            self.assertEqual(active_subscription(self.admin),link)
+            self.assertIsNone(active_subscription(self.student))
+            attempt.refresh_from_db()
+            self.assertEqual(attempt.subscription_id,link.pk)
+            self.assertEqual(api.call_args.args[:2],("POST","/v2/subscriptions/search"))
+            api.assert_called_once()
+
+    def test_invoice_order_without_exact_relation_denies(self):
         self.attempt()
         sub=self.sub()
-        with patch.dict("os.environ",self.env),patch("billing.square_pilot.paid_order",return_value="CUS"),patch(
-                "billing.square_pilot.api",return_value={"subscriptions":[sub]}),patch(
-                "billing.square_pilot.record",side_effect=[sub,self.invoice("OTHER")]):
-            with self.assertRaises(square_pilot.PilotError):
-                square_pilot.verify(self.admin)
-            self.assertFalse(Subscription.objects.exists())
+        for changed in (
+                {"fulfillments":[{"type":"DIGITAL","uid":"DIFFERENT"}]},
+                {"fulfillments":[]},
+                {"customer_id":"OTHER"},
+                {"location_id":"OTHER"},
+                {"total_money":{"amount":2800,"currency":"USD"}},
+                {"source":{"name":"OTHER"}},
+                {"line_items":[]},
+                {"tenders":[{"payment_id":"PAY"},{"payment_id":"OTHER"}]}):
+            with self.subTest(changed=changed),patch.dict("os.environ",self.env),patch(
+                    "billing.square_pilot.api",return_value={"subscriptions":[sub]}),patch(
+                    "billing.square_pilot.record",side_effect=[self.order(paid=False),sub,self.invoice("BILLED"),
+                        dict(self.order("BILLED"),**changed)]):
+                with self.assertRaises(square_pilot.PilotError):
+                    square_pilot.verify(self.admin)
+                self.assertFalse(Subscription.objects.exists())
 
     def test_payment_status_and_customer_check(self):
         attempt=self.attempt()
-        order={"id":"ORDER","location_id":"LOC","total_money":{"amount":2900,"currency":"USD"},
-               "tenders":[{"payment_id":"PAY"}]}
-        payment={"id":"PAY","order_id":"ORDER","location_id":"LOC","status":"FAILED","customer_id":"CUS",
-                 "amount_money":{"amount":2900,"currency":"USD"},"total_money":{"amount":2900,"currency":"USD"}}
-        with patch.dict("os.environ",self.env),patch("billing.square_pilot.record",side_effect=[order,payment]):
-            with self.assertRaises(square_pilot.PilotError):
-                square_pilot.paid_order(attempt)
+        order=self.order()
+        for changed in ({"status":"FAILED"},{"customer_id":"OTHER"},{"order_id":"OTHER"},
+                        {"refunded_money":{"amount":2900,"currency":"USD"}}):
+            with self.subTest(changed=changed),patch.dict("os.environ",self.env),patch(
+                    "billing.square_pilot.record",return_value=dict(self.payment(),**changed)):
+                with self.assertRaises(square_pilot.PilotError):
+                    square_pilot.paid_order(attempt,order,"CUS")
         self.assertFalse(Subscription.objects.exists())
 
     def test_secure_browser_without_origin_keeps_csrf_protection(self):
