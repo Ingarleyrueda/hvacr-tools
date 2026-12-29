@@ -104,9 +104,12 @@ def commercial_ai_limits():
     return (month, day) if month >= PRO_MONTHLY_AI_LIMIT and day >= PRO_DAILY_AI_LIMIT else None
 
 
-def reserve_usage(user_id, commercial=False):
+def reserve_usage(user_id, commercial=False, student_test=False):
     today = timezone.localdate()
-    if commercial:
+    if student_test:
+        # Deliberately independent from the administrative and paid quotas.
+        specs = [(f"student-test-lifetime:v1:{user_id}", 5)]
+    elif commercial:
         caps = commercial_ai_limits()
         if not caps:
             raise AssistantUnavailable("La IA Pro todavía no está habilitada.")
