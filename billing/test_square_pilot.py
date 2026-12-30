@@ -320,3 +320,128 @@ class SquareProductionPilotTests(TestCase):
             for route in ("assessment", "quote"):
                 self.assertEqual(self.client.get(reverse(route)).status_code, 200)
             api.assert_not_called()
+
+    def public_env(self, **extra):
+        return dict(self.env, SQUARE_PRO_PUBLIC_ENABLED="1", SQUARE_PRO_PUBLIC_CHECKOUT_CAP="1",
+                    SQUARE_PRO_PUBLIC_TERMS_VERSION="test-v1", SQUARE_WEBHOOK_SIGNATURE_KEY="secret",
+                    SQUARE_WEBHOOK_NOTIFICATION_URL="https://ignicionhvacr.com/billing/square/webhook/", **extra)
+
+    def public_attempt(self, user=None):
+        return SquarePilotCheckout.objects.create(user=user or self.student, location_id="LOC", variation_id="VAR",
+            order_id="ORDER", link_id="LINK", checkout_url="https://square.link/u/mock",
+            commercial_consent_at=timezone.now(), commercial_terms_version="test-v1")
+
+    def test_commercial_checkout_off_by_default_and_consent_capacity_idempotency(self):
+        from . import public_checkout
+        url = reverse("square_checkout")
+        self.client.force_login(self.student)
+        data = {"action":"start","confirm":"on","terms_version":"test-v1"}
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_PUBLIC_ENABLED="0")),patch("billing.square_pilot.api") as api:
+            self.assertEqual(self.client.post(url,data).status_code,403)
+            api.assert_not_called()
+        with patch.dict("os.environ",self.public_env()),patch("core.assistant.ai_available",return_value=True),patch(
+                "core.assistant.commercial_ai_limits",return_value=(100,10)),patch("billing.square_pilot.verify_plan"),patch(
+                "billing.square_pilot.api",return_value={"payment_link":{"id":"L","order_id":"ORDER","url":"https://square.link/u/mock"}}) as api:
+            self.assertContains(self.client.get(reverse("memberships")),"Suscribirme")
+            self.assertContains(self.client.get(url),"renovación automática")
+            self.client.post(url,dict(data,confirm=""))
+            self.client.post(url,dict(data,terms_version="old"))
+            api.assert_not_called()
+            self.client.post(url,data)
+            self.client.post(url,data)
+            api.assert_called_once()
+            attempt=SquarePilotCheckout.objects.get(user=self.student)
+            self.assertEqual(attempt.commercial_terms_version,"test-v1")
+            self.assertEqual(api.call_args.args[2]["payment_note"],public_checkout.note(attempt))
+            self.assertEqual(api.call_args.args[2]["checkout_options"]["redirect_url"],
+                             "https://ignicionhvacr.com/billing/square/checkout/?returned=1")
+            self.assertFalse(Subscription.objects.exists())
+            self.assertContains(self.client.get(url+"?returned=1"),"commercial-verify")
+            self.assertNotContains(self.client.get(url+"?returned=1"),"https://square.link/u/mock")
+            other=User.objects.create_user("another-public")
+            self.client.force_login(other)
+            self.client.post(url,data)
+            api.assert_called_once()
+            self.assertFalse(SquarePilotCheckout.objects.filter(user=other).exists())
+
+    def test_public_verification_after_sales_paused_never_exposes_another_account(self):
+        from . import public_checkout
+        self.public_attempt()
+        other=User.objects.create_user("unrelated-public")
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_PUBLIC_ENABLED="0")),patch(
+                "billing.square_pilot.api",return_value={"subscriptions":[self.sub()]}),patch(
+                "billing.square_pilot.record",side_effect=[self.order(),self.sub(),self.invoice(),self.payment()]):
+            self.client.force_login(other)
+            self.assertEqual(self.client.get(reverse("square_checkout")).status_code,403)
+            self.client.force_login(self.student)
+            self.assertContains(self.client.get(reverse("square_checkout")),"Consultar estado")
+            self.client.post(reverse("square_checkout"),{"action":"verify"})
+            self.assertIsNotNone(active_subscription(self.student))
+            self.assertIsNone(active_subscription(other))
+            self.assertTrue(public_checkout.existing_user(self.student))
+            self.assertNotContains(self.client.get(reverse("square_checkout")),"https://square.link/u/mock")
+
+    def test_public_webhook_note_is_lookup_hint_not_payment_proof(self):
+        from . import public_checkout
+        attempt=self.public_attempt()
+        env=self.public_env()
+        invoice=self.invoice("BILLED")
+        checkout=self.order(paid=False)
+        billed=self.order("BILLED")
+        payment=dict(self.payment("BILLED"),note=public_checkout.note(attempt))
+        def send(event_id, signature=True):
+            body=json.dumps({"event_id":event_id,"type":"invoice.payment_made","merchant_id":"MERCHANT",
+                "data":{"id":"INV"}}).encode()
+            sig=base64.b64encode(hmac.new(b"secret",env["SQUARE_WEBHOOK_NOTIFICATION_URL"].encode()+body,hashlib.sha256).digest()).decode()
+            return self.client.post(reverse("square_webhook"),body,content_type="application/json",
+                HTTP_X_SQUARE_HMACSHA256_SIGNATURE=sig if signature else "invalid")
+        with patch.dict("os.environ",env),patch("billing.square_reconcile.get_record",return_value=invoice),patch(
+                "billing.square_pilot.api",return_value={"subscriptions":[self.sub()]}):
+            with patch("billing.square_pilot.record") as record:
+                self.assertEqual(send("invalid",False).status_code,403)
+                record.assert_not_called()
+            with patch("billing.square_pilot.record",side_effect=[invoice,billed,dict(payment,note="unrelated")]):
+                self.assertFalse(send("no-hint").json()["access_changed"])
+            self.assertFalse(Subscription.objects.exists())
+            bad=dict(billed,fulfillments=[{"type":"DIGITAL","uid":"DIFFERENT"}])
+            with patch("billing.square_pilot.record",side_effect=[invoice,billed,payment,checkout,self.sub(),invoice,bad]):
+                self.assertEqual(send("mismatch").status_code,503)
+            self.assertFalse(Subscription.objects.exists())
+            with patch("billing.square_pilot.record",side_effect=[invoice,billed,payment,checkout,self.sub(),invoice,billed,payment]):
+                self.assertTrue(send("paid").json()["access_changed"])
+            self.assertIsNotNone(active_subscription(self.student))
+            self.assertIsNone(active_subscription(self.admin))
+            self.assertFalse(send("paid").json()["access_changed"])
+            self.assertEqual(Subscription.objects.count(),1)
+
+    def test_public_capacity_requires_ai_and_signed_webhook(self):
+        from . import public_checkout
+        cases = [
+            {"SQUARE_PRO_PUBLIC_CHECKOUT_CAP":"2"}, # budget supports one
+            {"SQUARE_WEBHOOK_SIGNATURE_KEY":""},
+            {"SQUARE_PRO_PUBLIC_TERMS_VERSION":""},
+            {"SQUARE_PRO_PUBLIC_ENABLED":"0"},
+        ]
+        with patch("core.assistant.ai_available",return_value=True),patch(
+                "core.assistant.commercial_ai_limits",return_value=(100,10)):
+            for overrides in cases:
+                with patch.dict("os.environ",dict(self.public_env(),**overrides)):
+                    self.assertEqual(public_checkout.capacity(),0)
+            with patch.dict("os.environ",self.public_env()):
+                self.assertEqual(public_checkout.capacity(),1)
+
+    def test_pending_reconciliation_without_note_or_browser_return(self):
+        from django.core.management import call_command
+        from io import StringIO
+        self.public_attempt()
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_PUBLIC_ENABLED="0")),patch(
+                "billing.square_pilot.api",return_value={"subscriptions":[self.sub()]}) as api,patch(
+                "billing.square_pilot.record",side_effect=[self.order(),self.sub(),self.invoice(),self.payment()]):
+            output=StringIO()
+            call_command("reconcile_pending_pro",stdout=output)
+            self.assertIn("verified: 1",output.getvalue())
+            self.assertEqual(api.call_args.args[:2],("POST","/v2/subscriptions/search"))
+            self.assertIsNotNone(active_subscription(self.student))
+            api.reset_mock()
+            call_command("reconcile_pending_pro",stdout=StringIO())
+            api.assert_not_called()
