@@ -5,13 +5,14 @@ from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 from core.mentorship import can_mentor
-from .models import MembershipInterest
+from core.assistant_views import ai_allowed, ai_available
+from .models import MembershipInterest, SquarePilotCheckout, Subscription
 from . import square_pilot
-from .access import active_subscription, has_pro_access, PRO_PRICE_USD, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
+from .access import active_subscription, has_pro_access, PRO_PLAN_CODE, PRO_PRICE_USD, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from academy.booking import booking_url
 from .programs import current_program
 
-# User-confirmed offers. No checkout or automatic entitlement is enabled.
+# These mentoring programs are managed separately from monthly software subscriptions.
 TIERS = [
     ("single", "Mentoría 1 a 1 personalizada", "$100 USD", ["30 minutos por Zoom", "Sesión enfocada en tu necesidad empresarial"]),
     ("six_month", "Acompañamiento de 6 meses", "$3,000 USD", ["Mentorías 1 a 1 por mundo", "Acompañamiento durante seis meses", "Agenda según lo acordado con el mentor"]),
@@ -38,7 +39,21 @@ def memberships(request):
     interest = MembershipInterest.objects.filter(user=request.user).first() if request.user.is_authenticated else None
     subscription = active_subscription(request.user) if request.user.is_authenticated else None
     program = current_program(request.user)
-    return render(request, "billing/memberships.html", {"tiers": TIERS, "interest": interest, "subscription": subscription, "program": program, "booking_url": booking_url() if not program else "", "pro_access": has_pro_access(request.user), "student_pilot": square_pilot.student_allowed(request.user) and square_pilot.configured(), "pro_price": PRO_PRICE_USD, "pro_monthly_limit": PRO_MONTHLY_AI_LIMIT, "pro_daily_limit": PRO_DAILY_AI_LIMIT})
+    pro_access = has_pro_access(request.user)
+    student_pilot = square_pilot.student_allowed(request.user) and square_pilot.configured()
+    prior_checkout = bool(student_pilot and (
+        SquarePilotCheckout.objects.filter(user=request.user).exists()
+        or Subscription.objects.filter(user=request.user, provider="square", plan__code=PRO_PLAN_CODE).exists()
+    ))
+    return render(request, "billing/memberships.html", {
+        "tiers": TIERS, "interest": interest, "subscription": subscription,
+        "program": program, "booking_url": booking_url() if not program else "",
+        "pro_access": pro_access,
+        "pro_ai_available": bool(pro_access and ai_available() and ai_allowed(request.user)),
+        "student_pilot": student_pilot, "prior_checkout": prior_checkout,
+        "pro_price": PRO_PRICE_USD, "pro_monthly_limit": PRO_MONTHLY_AI_LIMIT,
+        "pro_daily_limit": PRO_DAILY_AI_LIMIT,
+    })
 
 
 @login_required
