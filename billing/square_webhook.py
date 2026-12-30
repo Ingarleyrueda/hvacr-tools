@@ -11,7 +11,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .models import PaymentEvent
-from . import square_reconcile, square_pilot
+from . import square_reconcile, square_pilot, public_checkout
 
 
 def verify_signature(secret, notification_url, body, signature):
@@ -66,6 +66,8 @@ def square_webhook(request):
                 linked, changed = square_reconcile.reconcile_event(event_type, object_id)
                 if not linked and event_type == "invoice.payment_made":
                     linked = square_pilot.link_paid_invoice(object_id)
+                    if not linked:
+                        linked = public_checkout.link_paid_invoice(object_id)
                     changed = bool(linked)
                 if linked:
                     receipt.subscription = linked
