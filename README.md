@@ -49,3 +49,29 @@ Render aloja la aplicación con PostgreSQL administrado, HTTPS y secretos de ent
 El webhook de Square se encuentra en `/billing/square/webhook/`. Mantener las claves
 de producción separadas de sandbox. Las modificaciones se revisan en ramas y PR;
 no desplegar ni cambiar banderas comerciales sin aprobación.
+
+## Checkout comercial (P0.2, desarrollo)
+
+La nueva ruta `/billing/square/checkout/` está cerrada por defecto. No habilitar
+`SQUARE_PRO_PUBLIC_ENABLED` antes de aprobar términos/privacidad, soporte,
+cancelación, pruebas de producción controladas y reconciliación periódica.
+
+- `SQUARE_PRO_PUBLIC_CHECKOUT_CAP`: límite total de intentos comerciales, incluidos
+  los abandonados (1–50, y limitado por la capacidad global diaria y mensual de IA).
+- `SQUARE_PRO_PUBLIC_TERMS_VERSION`: versión de condiciones aprobadas; el consentimiento
+  de cobro recurrente queda registrado por cuenta. La pantalla todavía no incorpora
+  términos y privacidad completos.
+- Se requiere configuración de producción de Square y webhook firmado, PostgreSQL
+  y disponibilidad de IA comercial.
+- Una compra registra un único intento idempotente. La vuelta del navegador consulta
+  el pago, pero nunca otorga acceso por sí sola.
+- Una factura firmada se dirige por orden exacta o nota opaca del pago. La nota no
+  prueba pago: se comprueban de nuevo orden, factura, cliente, suscripción y periodo.
+  Confirmar en prueba real que Square conserva la nota en el pago de la suscripción.
+- Si Square omite la nota o el usuario cierra el navegador, ejecutar periódicamente
+  `python manage.py reconcile_pending_pro` (máximo cinco intentos por ejecución,
+  solo consultas a Square). La tarea periódica todavía debe configurarse y probarse.
+- Pausar nuevas ventas no impide la verificación de intentos existentes.
+- La reactivación de suscripciones antiguas requiere un flujo explícito y no crea
+  automáticamente un segundo cobro. No habilitar ventas hasta verificar cancelación
+  y renovación completas.
