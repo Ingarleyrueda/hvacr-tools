@@ -10,6 +10,9 @@
   <p class="badge">Acceso Pro habilitado</p>
   {% if not pro_ai_available %}<p class="note">La IA no está disponible para tu cuenta en este momento. Puedes seguir usando las guías gratuitas.</p>{% endif %}
   <a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a>
+  {% if commercial_existing %}<a class="btn secondary" href="{% url 'square_checkout' %}">Consultar mi suscripción</a>{% endif %}
+{% elif commercial_existing %}<a class="btn dark" href="{% url 'square_checkout' %}">Consultar mi suscripción</a>
+{% elif commercial_offer %}<a class="btn dark" href="{% url 'square_checkout' %}">Suscribirme · $29/mes</a>
 {% elif student_pilot %}
   {% if prior_checkout %}<a class="btn dark" href="{% url 'square_pilot' %}">Consultar mi suscripción</a>
   <p class="note">Si ya pagaste, no realices otro pago.</p>
