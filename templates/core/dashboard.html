@@ -57,7 +57,7 @@
 <section class="panel"><h2>Mi programa</h2>
 {% if program %}<strong class="metric">{{ program.get_tier_display }}</strong><p><span class="badge">{{ program.status_label }}</span> · Inicio {{ program.starts_on|date:"d/m/Y" }}{% if program.ends_on %} · Vence {{ program.ends_on|date:"d/m/Y" }}{% endif %}</p>{% if program.tier == "implementation" %}<p>Incluye la oportunidad de coordinar una visita de tres días con tu mentor.</p>{% endif %}{% else %}<p>Aún no tienes un programa verificado por el mentor.</p>{% endif %}
 <a class="btn outline" href="{% url 'memberships' %}">Ver programas</a>
-{% if pilot_access %}<p class="small muted">Acceso de prueba a las herramientas. No equivale a un programa contratado.</p>{% endif %}
+{% if not program %}<p class="small muted">Puedes usar las herramientas disponibles sin contratar una mentoría.</p>{% endif %}
 </section>
 <section class="panel"><div class="section-heading"><h2>Mis mentorías</h2><a href="{% url 'academy:list' %}">Solicitar una sesión</a></div>{% for item in session_history %}{% include 'academy/_session_history.html' %}<a href="{% url 'academy:detail' item.mundo.slug %}">Ver mundo y coordinación →</a>{% empty %}<p>Sin sesiones registradas.</p>{% endfor %}</section>
 {% endblock %}
