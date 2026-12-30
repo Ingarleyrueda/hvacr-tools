@@ -6,10 +6,12 @@
 <section class="panel"><h2>Piloto deshabilitado</h2><p class="note">No se crearán enlaces ni se iniciarán cobros. Falta habilitar la configuración de producción en Render.</p></section>
 {% else %}
 <section class="panel"><h2>Compra de prueba</h2><p>El checkout alojado por Square puede cobrar $29 USD ahora y cada mes hasta cancelar. Puede haber comisiones. No hay garantía de devolución automática. Solo continúa si quieres realizar una compra real.</p>
-{% if not attempt.order_id %}
+{% if not attempt.order_id and can_start %}
 <form method="post">{% csrf_token %}<label><input type="checkbox" name="confirm" required> Entiendo que abrir el enlace no cobra, pero completar el pago en Square crea una suscripción real recurrente de $29 al mes.</label><div class="actions"><button class="btn dark" name="action" value="start">Crear único enlace privado</button></div></form>
 {% elif linked %}
 <p class="badge">Suscripción vinculada a tu cuenta</p>
+{% elif not can_start %}
+<p class="note">Ya existe un acceso o una suscripción relacionada. No realices otro pago; contacta al mentor si necesitas ayuda.</p>
 {% else %}
 <p class="note">No compartas el enlace. Si ya pagaste, no vuelvas a abrirlo ni hagas otro pago: usa “Verificar pago” primero.</p>
 {% if auto_verify %}<p role="status">Estamos confirmando tu pago con Square. No cierres esta página ni vuelvas a pagar.</p>{% elif pending %}<p role="status">El pago continúa pendiente de verificación. No vuelvas a pagar.</p>{% endif %}
