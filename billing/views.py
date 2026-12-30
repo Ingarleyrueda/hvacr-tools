@@ -7,7 +7,7 @@ from django.views.decorators.http import require_http_methods
 from core.mentorship import can_mentor
 from core.assistant_views import ai_allowed, ai_available
 from .models import MembershipInterest, SquarePilotCheckout, Subscription
-from . import square_pilot
+from . import square_pilot, public_checkout
 from .access import active_subscription, has_pro_access, PRO_PLAN_CODE, PRO_PRICE_USD, PRO_MONTHLY_AI_LIMIT, PRO_DAILY_AI_LIMIT
 from academy.booking import booking_url
 from .programs import current_program
@@ -51,6 +51,8 @@ def memberships(request):
         "pro_access": pro_access,
         "pro_ai_available": bool(pro_access and ai_available() and ai_allowed(request.user)),
         "student_pilot": student_pilot, "prior_checkout": prior_checkout,
+        "commercial_existing": public_checkout.existing_user(request.user),
+        "commercial_offer": public_checkout.can_buy(request.user),
         "pro_price": PRO_PRICE_USD, "pro_monthly_limit": PRO_MONTHLY_AI_LIMIT,
         "pro_daily_limit": PRO_DAILY_AI_LIMIT,
     })
