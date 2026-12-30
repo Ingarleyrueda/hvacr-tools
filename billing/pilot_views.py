@@ -7,8 +7,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from . import square_pilot
-from .access import active_subscription
-from .models import SquarePilotCheckout
+from .access import active_subscription, PRO_PLAN_CODE, has_pro_access
+from .models import SquarePilotCheckout, Subscription
 
 
 # Six bounded attempts spanning about 90 seconds. A retry only verifies an
@@ -54,7 +54,11 @@ def pilot(request):
         return redirect("square_pilot")
     attempt = SquarePilotCheckout.objects.select_related("subscription").filter(user=request.user).first()
     linked = attempt.subscription if attempt and attempt.subscription_id else None
-    checkout_url = attempt.checkout_url if (enabled and attempt and not linked
+    existing_membership = Subscription.objects.filter(
+        user=request.user, provider="square", plan__code=PRO_PLAN_CODE
+    ).exists()
+    can_start = not existing_membership and not (is_student and has_pro_access(request.user))
+    checkout_url = attempt.checkout_url if (enabled and attempt and not linked and can_start
                                            and square_pilot.safe_url(attempt.checkout_url)) else ""
     retry = retry_index(request.GET.get("retry", "0"))
     auto_verify = bool(is_student and enabled and attempt and attempt.order_id and not linked
@@ -65,7 +69,7 @@ def pilot(request):
     response = render(request, "billing/pilot.html", {"enabled": enabled, "attempt": attempt,
                   "student_pilot": is_student, "auto_verify": auto_verify, "retry": retry,
                   "auto_delay": AUTO_DELAYS[retry] if auto_verify else 0, "pending": pending,
-                  "checkout_url": checkout_url, "linked": linked,
+                  "checkout_url": checkout_url, "linked": linked, "can_start": can_start,
                   "verified_access": bool(linked and active_subscription(request.user) == linked)})
     # Same-origin POSTs need a Referer when Origin is absent (Django HTTPS CSRF).
     # External checkout already has rel=noreferrer; never disclose it cross-origin.
