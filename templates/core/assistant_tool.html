@@ -17,7 +17,7 @@
 <aside>
 <section class="panel"><h2>Cómo usarlo</h2>
 {% if tool == 'coach' %}<p>Elige un área, describe un reto y transforma la orientación en un compromiso en tu plan.</p><a href="{% url 'mentorship_plan' %}">Abrir mi plan →</a>
-{% elif tool == 'diagnosis' %}<p>Reúne observaciones verificables. No realices pruebas peligrosas, reparaciones ni intervenciones siguiendo una respuesta automática.</p><a href="{% url 'diagnosis:new' %}">Abrir diagnóstico guiado →</a>
+{% elif tool == 'diagnosis' %}<p>Reúne observaciones verificables. No realices pruebas peligrosas, reparaciones ni intervenciones siguiendo una respuesta automática.</p>
 {% elif tool == 'sales' %}<p>Responde al escenario como lo harías con un cliente. En modo local usa la rúbrica para autoevaluarte; con IA conectada recibirás retroalimentación generada.</p>
 {% else %}<p>Completa los marcadores del borrador y solicita revisión del responsable antes de convertirlo en un procedimiento oficial.</p>{% endif %}
 </section>
