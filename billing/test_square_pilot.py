@@ -289,3 +289,34 @@ class SquareProductionPilotTests(TestCase):
                                    HTTP_REFERER="https://testserver"+self.url)
             self.assertEqual(response.status_code, 302)
             start.assert_called_once()
+
+    def test_prior_subscription_cannot_start_another_checkout(self):
+        env = dict(self.env, SQUARE_PRO_STUDENT_PILOT_USER_ID=str(self.student.pk))
+        Subscription.objects.create(user=self.student, plan=self.plan, provider="square",
+                                    provider_subscription_id="OLD", status="canceled")
+        self.client.force_login(self.student)
+        with patch.dict("os.environ", env), patch("billing.square_pilot.api") as api:
+            self.assertContains(self.client.get(reverse("memberships")), "Consultar mi suscripción")
+            self.assertNotContains(self.client.get(self.url), "Crear único enlace privado")
+            self.client.post(self.url, {"action":"start", "confirm":"on"})
+            api.assert_not_called()
+            self.assertFalse(SquarePilotCheckout.objects.exists())
+
+    def test_public_checkout_remains_closed(self):
+        outsider = User.objects.create_user("free-public")
+        env = dict(self.env, SQUARE_PRO_STUDENT_PILOT_USER_ID=str(self.student.pk))
+        with patch.dict("os.environ", env), patch("billing.square_pilot.api") as api:
+            self.client.logout()
+            for route in ("home", "memberships"):
+                response = self.client.get(reverse(route))
+                self.assertNotContains(response, "Prototipo")
+                self.assertNotContains(response, "Modo piloto")
+                self.assertNotContains(response, self.url)
+            self.client.force_login(outsider)
+            response = self.client.get(reverse("memberships"))
+            self.assertNotContains(response, "Activar Pro")
+            self.assertContains(response, "La compra y renovación automática aún no están habilitadas")
+            self.assertEqual(self.client.post(self.url, {"action":"start", "confirm":"on"}).status_code, 403)
+            for route in ("assessment", "quote"):
+                self.assertEqual(self.client.get(reverse(route)).status_code, 200)
+            api.assert_not_called()
