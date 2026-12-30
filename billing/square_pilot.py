@@ -135,6 +135,8 @@ def start(user):
     exact_local_plan()
     if student_allowed(user) and has_pro_access(user):
         raise PilotError("Ya tienes acceso Pro; no crees otro cobro.")
+    if Subscription.objects.filter(user=user, provider="square", plan__code=PRO_PLAN_CODE).exists():
+        raise PilotError("Ya existe una suscripción vinculada; no se creará otro enlace.")
     # Persist the idempotency key before making any external write. Reuse it after
     # timeouts and protect concurrent requests; never reset an attempt automatically.
     attempt, _ = SquarePilotCheckout.objects.get_or_create(user=user,
