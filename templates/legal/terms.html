@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Términos y condiciones · Ignición HVAC/R{% endblock %}
+{% block content %}
+<article class="panel">
+<h1>Términos y condiciones</h1>
+<p class="muted">{{ operator }} · Versión {{ legal_version }}</p>
+{% if not legal_approved %}<p class="note">Documento en revisión. La venta pública de PRO no está disponible.</p>{% endif %}
+<h2>1. Servicio y cuenta</h2>
+<p>Ignición HVAC/R es una plataforma de herramientas empresariales y educativas para profesionales del sector HVAC/R. Mantén tus datos actualizados y protege tus credenciales. No compartas tu cuenta ni utilices la plataforma para cometer fraudes, infringir derechos o acceder a datos ajenos.</p>
+<h2>2. Membresías</h2>
+<p>Ignición FREE no tiene cuota mensual. Ignición PRO cuesta $29 USD por mes, con renovación automática a través de Square hasta que canceles. El importe, la frecuencia y la autorización se muestran antes de iniciar el pago. La confirmación de Square determina la activación y el periodo pagado. Si una renovación no se confirma, puede suspenderse el acceso PRO.</p>
+<p>PRO incluye hasta 100 consultas de IA mensuales y 10 diarias, sujeto a disponibilidad técnica y capacidad general. La membresía de software es distinta de las mentorías y sus condiciones particulares; no incluye sesiones, visitas ni acompañamientos por el solo hecho de suscribirte.</p>
+<h2>3. Cancelación y devoluciones</h2>
+<p>Podrás cancelar la renovación desde tu cuenta, en la gestión de tu suscripción. La cancelación programada termina los cobros futuros al finalizar el periodo de facturación vigente; podrás utilizar el periodo ya pagado mientras el pago siga confirmado. Si el estado no se confirma, contacta con soporte para resolverlo. No necesitas contratar una mentoría para cancelar.</p>
+<p>Las solicitudes de devolución se revisan individualmente en <a href="mailto:{{ support_email }}">{{ support_email }}</a>. Cancelar no implica una devolución automática. Se respetarán los derechos obligatorios aplicables, incluidos los que correspondan por errores de cobro.</p>
+<h2>4. Uso responsable de herramientas e IA</h2>
+<p>Las recomendaciones y cálculos son ayudas informativas. Las respuestas de IA pueden contener errores o información incompleta. Comprueba los datos antes de realizar decisiones empresariales, financieras, técnicas o de seguridad. No sustituyen a profesionales cualificados, instrucciones del fabricante ni requisitos de seguridad. No se garantizan ingresos, utilidades ni resultados específicos.</p>
+<h2>5. Contenido y privacidad</h2>
+<p>Respeta la propiedad intelectual de terceros y no introduzcas credenciales, datos de tarjetas, información confidencial de clientes o contenidos que no tengas derecho a compartir. Consulta nuestra <a href="{% url 'legal_privacy' %}">política de privacidad</a> para conocer el tratamiento de los datos.</p>
+<h2>6. Cambios y contacto</h2>
+<p>Los cambios materiales de precio o condiciones se comunicarán antes de aplicarlos a una renovación, según corresponda, y no sustituyen el consentimiento requerido. Contacto de {{ operator }}: <a href="mailto:{{ support_email }}">{{ support_email }}</a>. Nada en estas condiciones limita derechos irrenunciables reconocidos por la ley.</p>
+</article>
+{% endblock %}

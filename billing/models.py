@@ -37,6 +37,8 @@ class Subscription(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.TRIALING)
     current_period_start = models.DateTimeField(null=True, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
+    cancel_requested_at = models.DateTimeField(null=True, blank=True)
+    cancel_effective_on = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -125,7 +127,7 @@ class ProgramAssignment(models.Model):
 
 
 class SquarePilotCheckout(models.Model):
-    """One durable, private production checkout attempt for the named pilot user."""
+    """One durable production checkout attempt per user; no automatic retries of payment."""
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="square_pilot_checkout")
     attempt_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     location_id = models.CharField(max_length=120)
@@ -136,3 +138,6 @@ class SquarePilotCheckout(models.Model):
     subscription = models.OneToOneField(Subscription, null=True, blank=True, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
     verified_at = models.DateTimeField(null=True, blank=True)
+    commercial_consent_at = models.DateTimeField(null=True, blank=True)
+    commercial_terms_version = models.CharField(max_length=80, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)

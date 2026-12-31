@@ -20,3 +20,13 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user} ({self.get_user_type_display()})"
+
+
+class PasswordResetBucket(models.Model):
+    """Hourly limits; email addresses are keyed hashes, not stored directly."""
+    hour = models.BigIntegerField(db_index=True)
+    key = models.CharField(max_length=64)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["hour", "key"], name="one_recovery_bucket")]

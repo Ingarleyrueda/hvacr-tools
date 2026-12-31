@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Mi suscripción · Ignición HVAC/R{% endblock %}
+{% block content %}
+<section class="panel">
+<h1>Mi suscripción PRO</h1>
+{% if link %}
+<p><strong>$29 USD / mes</strong></p>
+<p>Estado de acceso: {{ link.get_status_display }}</p>
+{% if link.current_period_end %}<p>Acceso hasta: {{ link.current_period_end|date:"d/m/Y H:i" }}</p>{% endif %}
+{% if link.cancel_effective_on %}<p class="note">Square confirmó el fin de la renovación: {{ link.cancel_effective_on|date:"d/m/Y" }}.</p>
+{% elif link.status == "canceled" %}<p class="note">Suscripción cancelada.</p>
+{% elif link.cancel_requested_at %}<p class="note">Solicitud de cancelación registrada; falta confirmación de Square. Consulta el estado o contacta soporte.</p>
+{% elif cancel_enabled %}<h2>Cancelar renovación automática</h2>
+<p>No se realizarán renovaciones después de que Square confirme la cancelación al final del periodo vigente. Conservas el acceso al periodo pagado confirmado. Las solicitudes de devolución se revisan aparte.</p>
+<form method="post">{% csrf_token %}<label><input type="checkbox" name="confirm" required> Confirmo que quiero cancelar mi renovación automática de $29 al mes.</label><div class="actions"><button class="btn secondary" name="action" value="cancel">Cancelar mi renovación</button></div></form>
+{% else %}<p>Para cancelar tu renovación, <a href="{% url 'support' %}">contacta soporte</a>. La cancelación autoservicio aún no está habilitada.</p>{% endif %}
+<form method="post">{% csrf_token %}<button class="btn secondary" name="action" value="refresh">Consultar estado en Square</button></form>
+{% else %}<p>No encontramos una suscripción de Square verificada en esta cuenta.</p>{% endif %}
+<p><a href="{% url 'support' %}">Soporte</a> · <a href="{% url 'memberships' %}">Volver a membresías</a></p>
+</section>
+{% endblock %}

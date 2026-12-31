@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Suscripción PRO · Ignición HVAC/R{% endblock %}
+{% block content %}
+<header class="page-heading"><div><h1>Ignición PRO</h1><p class="muted">$29 USD cada mes · Pago seguro con Square</p></div></header>
+{% if linked %}
+<section class="panel">
+  <h2>Tu suscripción</h2>
+  <p>Estado: {{ linked.get_status_display }}</p>
+  {% if linked.current_period_end %}<p>Acceso hasta: {{ linked.current_period_end|date:"d/m/Y H:i" }}</p>{% endif %}
+  {% if verified %}<p class="badge">Membresía verificada</p><a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a>{% endif %}
+  <p>Puedes gestionar la renovación o cancelación <a href="{% url 'manage_subscription' %}">desde tu cuenta</a>. Cancelar no implica un reembolso automático.</p>
+</section>
+{% elif not attempt.order_id and can_buy %}
+<section class="panel"><h2>Confirma tu suscripción</h2>
+  <p>El primer pago es de $29 USD. Square realizará los cobros mensuales recurrentes hasta que canceles. No compartas el enlace de pago. Tu acceso se habilita cuando Square confirme el pago.</p>
+  <p>Incluye hasta 100 consultas de IA al mes y 10 al día, sujeto a disponibilidad del servicio. El pago se completa en Square; no guardamos datos de tarjeta.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="terms_version" value="{{ terms_version }}">
+  <p>Consulta los <a href="{% url 'legal_terms' %}">Términos y condiciones</a> y la <a href="{% url 'legal_privacy' %}">Política de privacidad</a>. Puedes cancelar la renovación desde Mi suscripción. Las devoluciones se revisan individualmente.</p>
+  <label><input type="checkbox" name="confirm" required> He leído los términos y la política de privacidad, y acepto el importe y la renovación automática de $29 mensuales hasta cancelar.</label>
+  <div class="actions"><button class="btn dark" name="action" value="start">Preparar pago en Square</button></div></form>
+</section>
+{% elif attempt.order_id %}
+<section class="panel"><h2>Confirmación del pago</h2>
+  {% if checkout_url %}<p>Si aún no has pagado, continúa a Square. Si ya pagaste, verifica abajo y no vuelvas a pagar.</p><a class="btn dark" href="{{ checkout_url }}" rel="noreferrer noopener">Continuar a Square</a>
+  {% else %}<p role="status">No realices otro pago. Estamos pendientes de confirmar el estado de tu orden.</p>{% endif %}
+</section>
+{% else %}<p class="note">Las nuevas suscripciones no están disponibles en este momento.</p>{% endif %}
+{% if attempt.order_id %}
+<form method="post" id="commercial-verify">{% csrf_token %}<input type="hidden" name="action" value="verify">{% if auto_verify %}<input type="hidden" name="auto_retry" value="{{ retry }}">{% endif %}<button class="btn secondary" type="submit">Consultar estado en Square</button></form>
+{% endif %}
+<p><a href="{% url 'memberships' %}">Volver a membresías</a></p>
+{% endblock %}
+{% block scripts %}{% if auto_verify %}<script>setTimeout(function () { document.getElementById("commercial-verify").requestSubmit(); }, {{ auto_delay }});</script>{% endif %}{% endblock %}

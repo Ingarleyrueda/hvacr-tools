@@ -10,6 +10,9 @@
   <p class="badge">Acceso Pro habilitado</p>
   {% if not pro_ai_available %}<p class="note">La IA no está disponible para tu cuenta en este momento. Puedes seguir usando las guías gratuitas.</p>{% endif %}
   <a class="btn dark" href="{% url 'assistant_home' %}">Abrir asistentes</a>
+  {% if commercial_existing %}<a class="btn secondary" href="{% url 'square_checkout' %}">Consultar mi suscripción</a>{% endif %}
+{% elif commercial_existing %}<a class="btn dark" href="{% url 'square_checkout' %}">Consultar mi suscripción</a>
+{% elif commercial_offer %}<a class="btn dark" href="{% url 'square_checkout' %}">Suscribirme · $29/mes</a>
 {% elif student_pilot %}
   {% if prior_checkout %}<a class="btn dark" href="{% url 'square_pilot' %}">Consultar mi suscripción</a>
   <p class="note">Si ya pagaste, no realices otro pago.</p>
@@ -24,6 +27,7 @@
 <p class="note">Registra tu interés en la modalidad que necesitas. Estas solicitudes son sin cobros, no solicitan tarjeta ni activan automáticamente un acompañamiento.</p>
 {% if program %}<section class="panel"><h2>Tu programa verificado</h2><p>{{ program.get_tier_display }} · {{ program.status_label }}</p><a href="{% url 'academy:list' %}">Solicitar sesión de mi programa</a></section>{% endif %}
 {% if subscription %}<section class="panel"><h2>Tu suscripción existente</h2><p>{{ subscription.plan.name }} · {{ subscription.get_status_display }}</p></section>{% endif %}
+{% if manageable_subscription %}<p><a class="btn secondary" href="{% url 'manage_subscription' %}">Gestionar mi suscripción</a></p>{% endif %}
 {% if interest and interest.status != "withdrawn" %}<section class="panel"><h2>Tu solicitud de información</h2><p>{{ interest.get_tier_display }} · {{ interest.get_status_display }}</p><form method="post">{% csrf_token %}<button class="btn outline small" name="action" value="withdraw">Retirar solicitud</button></form></section>{% endif %}
 <div class="grid membership-grid">
 {% for tier,name,price,features in tiers %}
