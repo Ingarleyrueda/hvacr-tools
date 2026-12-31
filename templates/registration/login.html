@@ -20,7 +20,7 @@
     <button class="btn" type="submit">Entrar</button>
   </form>
   <p><a href="{% url 'password_reset' %}">¿Olvidaste tu contraseña?</a></p>
-  <p class="muted small" style="margin-top:1rem">¿No tienes cuenta? <a href="{% url 'signup' %}{% url 'lead_profile' as profile_url %}{% if next == profile_url %}?next={{ profile_url|urlencode }}{% endif %}">Crear cuenta</a></p>
+  <p class="muted small" style="margin-top:1rem">¿No tienes cuenta? <a href="{% url 'signup' %}{% url 'lead_profile' as profile_url %}{% if next == profile_url %}?next={{ profile_url|urlencode }}{% else %}{% url 'memberships' as membership_url %}{% if next == membership_url %}?next={{ membership_url|urlencode }}{% endif %}{% endif %}">Crear cuenta</a></p>
 </div>
 {% endblock %}
 
