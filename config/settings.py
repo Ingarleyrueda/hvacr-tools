@@ -111,3 +111,15 @@ LOGOUT_REDIRECT_URL = "home"
 PILOT_ACCESS = os.getenv("PILOT_ACCESS", "1") == "1"
 
 EMAIL_BACKEND = os.getenv("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+
+# No recovery emails are sent until an authenticated SMTP sender is configured.
+IGNICION_RESET_EMAIL_ENABLED = os.getenv("IGNICION_RESET_EMAIL_ENABLED") == "1"
+EMAIL_HOST = os.getenv("DJANGO_EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("DJANGO_EMAIL_USE_TLS", "1") == "1"
+EMAIL_USE_SSL = os.getenv("DJANGO_EMAIL_USE_SSL", "0") == "1"
+DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", "")
+EMAIL_TIMEOUT = 10
+PASSWORD_RESET_TIMEOUT = 3600

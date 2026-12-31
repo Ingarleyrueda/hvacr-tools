@@ -49,6 +49,11 @@
 
   <footer class="container">
     <span>Ignición HVAC/R · FUERA DE LA VAN. Las herramientas son de apoyo y no reemplazan el criterio de un profesional cualificado.</span>
+    <nav aria-label="Información legal" style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.5rem">
+      <a href="{% url 'legal_terms' %}">Términos y condiciones</a>
+      <a href="{% url 'legal_privacy' %}">Privacidad</a>
+      <a href="{% url 'support' %}">Soporte</a>
+    </nav>
   </footer>
 {% block scripts %}{% endblock %}
 </body>

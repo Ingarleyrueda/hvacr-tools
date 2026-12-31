@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Política de privacidad · Ignición HVAC/R{% endblock %}
+{% block content %}
+<article class="panel">
+<h1>Política de privacidad</h1>
+<p class="muted">{{ operator }} · Versión {{ legal_version }}</p>
+{% if not legal_approved %}<p class="note">Documento en revisión antes del lanzamiento comercial.</p>{% endif %}
+<h2>Datos que utilizamos</h2>
+<p>Al registrarte, utilizamos tu email, nombre, perfil de empresa y contraseña protegida mediante hash. Puedes registrar diagnósticos empresariales, cotizaciones, indicadores financieros, metas, solicitudes de mentoría y publicaciones en comunidad. Las consultas a los asistentes y sus respuestas pueden guardarse en tu historial. La comunidad comparte el contenido que publiques con los usuarios que tengan acceso a ella.</p>
+<h2>Finalidades y proveedores</h2>
+<p>Usamos estos datos para administrar cuentas, ofrecer herramientas, gestionar membresías, atender solicitudes, proteger la plataforma y prestar el servicio. Render aloja la aplicación y su base de datos. Square procesa reservas y pagos: la plataforma conserva identificadores y estados de suscripción, pero no los datos completos de tu tarjeta.</p>
+<p>Cuando eliges una respuesta con IA y autorizas el envío, se comparte la consulta y el contexto seleccionado con OpenAI para generar la respuesta. Evita incluir información confidencial o identificable de terceros. Los proveedores tratan los datos según sus condiciones y políticas aplicables; algunos pueden procesarlos fuera de tu lugar de residencia.</p>
+<p>Usamos cookies de sesión y protección contra solicitudes no autorizadas; son necesarias para el funcionamiento de la cuenta. La recuperación de contraseña utiliza tu correo registrado y límites de solicitud para prevenir abusos.</p>
+<h2>Conservación y protección</h2>
+<p>Los datos se conservan mientras sean necesarios para el servicio, la seguridad y las obligaciones aplicables. Puede ser necesario conservar registros de transacciones, consentimientos y seguridad después de cerrar una cuenta. Los backups pueden contener datos hasta su rotación. Se aplican medidas de protección y control de acceso, sin prometer una seguridad absoluta.</p>
+<h2>Tus solicitudes</h2>
+<p>Puedes solicitar acceso, corrección, eliminación o información sobre el tratamiento de tus datos escribiendo a <a href="mailto:{{ support_email }}">{{ support_email }}</a>. Verificaremos tu identidad y atenderemos los derechos aplicables a tu caso. No envíes contraseñas, claves ni información completa de tarjetas.</p>
+<p>Responsable: {{ operator }}. Para preguntas o reclamaciones de privacidad, utiliza ese mismo contacto.</p>
+</article>
+{% endblock %}

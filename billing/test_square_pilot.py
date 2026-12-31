@@ -10,6 +10,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.legal import LEGAL_VERSION
 from . import square_pilot
 from .access import active_subscription
 from .models import PaymentEvent, Plan, SquarePilotCheckout, Subscription
@@ -323,23 +324,24 @@ class SquareProductionPilotTests(TestCase):
 
     def public_env(self, **extra):
         return dict(self.env, SQUARE_PRO_PUBLIC_ENABLED="1", SQUARE_PRO_PUBLIC_CHECKOUT_CAP="1",
-                    SQUARE_PRO_PUBLIC_TERMS_VERSION="test-v1", SQUARE_WEBHOOK_SIGNATURE_KEY="secret",
+                    SQUARE_PRO_PUBLIC_TERMS_VERSION=LEGAL_VERSION, IGNICION_LEGAL_APPROVED_VERSION=LEGAL_VERSION,
+                    SQUARE_PRO_SELF_CANCEL_ENABLED="1", SQUARE_WEBHOOK_SIGNATURE_KEY="secret",
                     SQUARE_WEBHOOK_NOTIFICATION_URL="https://ignicionhvacr.com/billing/square/webhook/", **extra)
 
     def public_attempt(self, user=None):
         return SquarePilotCheckout.objects.create(user=user or self.student, location_id="LOC", variation_id="VAR",
             order_id="ORDER", link_id="LINK", checkout_url="https://square.link/u/mock",
-            commercial_consent_at=timezone.now(), commercial_terms_version="test-v1")
+            commercial_consent_at=timezone.now(), commercial_terms_version=LEGAL_VERSION)
 
     def test_commercial_checkout_off_by_default_and_consent_capacity_idempotency(self):
         from . import public_checkout
         url = reverse("square_checkout")
         self.client.force_login(self.student)
-        data = {"action":"start","confirm":"on","terms_version":"test-v1"}
+        data = {"action":"start","confirm":"on","terms_version":LEGAL_VERSION}
         with patch.dict("os.environ",dict(self.env,SQUARE_PRO_PUBLIC_ENABLED="0")),patch("billing.square_pilot.api") as api:
             self.assertEqual(self.client.post(url,data).status_code,403)
             api.assert_not_called()
-        with patch.dict("os.environ",self.public_env()),patch("core.assistant.ai_available",return_value=True),patch(
+        with patch.dict("os.environ",self.public_env()),patch("accounts.recovery.ready",return_value=True),patch("core.assistant.ai_available",return_value=True),patch(
                 "core.assistant.commercial_ai_limits",return_value=(100,10)),patch("billing.square_pilot.verify_plan"),patch(
                 "billing.square_pilot.api",return_value={"payment_link":{"id":"L","order_id":"ORDER","url":"https://square.link/u/mock"}}) as api:
             self.assertContains(self.client.get(reverse("memberships")),"Suscribirme")
@@ -351,7 +353,7 @@ class SquareProductionPilotTests(TestCase):
             self.client.post(url,data)
             api.assert_called_once()
             attempt=SquarePilotCheckout.objects.get(user=self.student)
-            self.assertEqual(attempt.commercial_terms_version,"test-v1")
+            self.assertEqual(attempt.commercial_terms_version,LEGAL_VERSION)
             self.assertEqual(api.call_args.args[2]["payment_note"],public_checkout.note(attempt))
             self.assertEqual(api.call_args.args[2]["checkout_options"]["redirect_url"],
                              "https://ignicionhvacr.com/billing/square/checkout/?returned=1")
@@ -421,8 +423,10 @@ class SquareProductionPilotTests(TestCase):
             {"SQUARE_WEBHOOK_SIGNATURE_KEY":""},
             {"SQUARE_PRO_PUBLIC_TERMS_VERSION":""},
             {"SQUARE_PRO_PUBLIC_ENABLED":"0"},
+            {"IGNICION_LEGAL_APPROVED_VERSION":""},
+            {"SQUARE_PRO_SELF_CANCEL_ENABLED":"0"},
         ]
-        with patch("core.assistant.ai_available",return_value=True),patch(
+        with patch("accounts.recovery.ready",return_value=True),patch("core.assistant.ai_available",return_value=True),patch(
                 "core.assistant.commercial_ai_limits",return_value=(100,10)):
             for overrides in cases:
                 with patch.dict("os.environ",dict(self.public_env(),**overrides)):
@@ -445,3 +449,88 @@ class SquareProductionPilotTests(TestCase):
             api.reset_mock()
             call_command("reconcile_pending_pro",stdout=StringIO())
             api.assert_not_called()
+
+    def verified_cancel_link(self):
+        attempt = self.public_attempt()
+        now = timezone.now()
+        link = Subscription.objects.create(user=self.student, plan=self.plan, provider="square",
+            provider_subscription_id="SUB", provider_customer_id="CUS", status="active",
+            current_period_start=now-timedelta(days=1), current_period_end=now+timedelta(days=28))
+        attempt.subscription=link
+        attempt.verified_at=now
+        attempt.save()
+        return link
+
+    def test_self_cancel_scoped_confirmed_scheduled_and_idempotent(self):
+        link=self.verified_cancel_link()
+        url=reverse("manage_subscription")
+        other=User.objects.create_user("cancellation-outsider")
+        effective=(self.now+timedelta(days=28)).isoformat()
+        scheduled=dict(self.sub(),canceled_date=effective)
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_SELF_CANCEL_ENABLED="1")),patch(
+            "billing.square_pilot.record",side_effect=[self.sub(),scheduled]) as read,patch(
+            "billing.square_pilot.api",return_value={"subscription":scheduled}) as api:
+            self.client.force_login(other)
+            self.client.post(url,{"action":"cancel","confirm":"on","subscription_id":"SUB"})
+            api.assert_not_called()
+            read.assert_not_called()
+            self.client.force_login(self.student)
+            self.assertContains(self.client.get(url),"Cancelar mi renovación")
+            self.client.post(url,{"action":"cancel"})
+            api.assert_not_called()
+            self.client.post(url,{"action":"cancel","confirm":"on"})
+            api.assert_called_once_with("POST","/v2/subscriptions/SUB/cancel")
+            link.refresh_from_db()
+            self.assertEqual(link.cancel_effective_on.isoformat(),effective)
+            self.assertIsNotNone(active_subscription(self.student))
+            self.client.post(url,{"action":"cancel","confirm":"on"})
+            api.assert_called_once()
+            self.assertContains(self.client.get(url),"Square confirmó el fin de la renovación")
+
+    def test_self_cancel_timeout_is_pending_no_repeat_post(self):
+        link=self.verified_cancel_link()
+        self.client.force_login(self.student)
+        url=reverse("manage_subscription")
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_SELF_CANCEL_ENABLED="1")),patch(
+            "billing.square_pilot.record",return_value=self.sub()),patch(
+            "billing.square_pilot.api",side_effect=square_pilot.PilotError("timeout")) as api:
+            for _ in range(2):
+                self.client.post(url,{"action":"cancel","confirm":"on"})
+            api.assert_called_once()
+            link.refresh_from_db()
+            self.assertIsNotNone(link.cancel_requested_at)
+            self.assertIsNone(link.cancel_effective_on)
+            self.assertContains(self.client.get(url),"falta confirmación de Square")
+
+    def test_self_cancel_wrong_customer_never_posts(self):
+        self.verified_cancel_link()
+        self.client.force_login(self.student)
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_SELF_CANCEL_ENABLED="1")),patch(
+            "billing.square_pilot.record",return_value=dict(self.sub(),customer_id="OTHER")),patch(
+            "billing.square_pilot.api") as api:
+            self.client.post(reverse("manage_subscription"),{"action":"cancel","confirm":"on"})
+            api.assert_not_called()
+
+    def test_self_cancel_disabled_does_not_contact_square(self):
+        self.verified_cancel_link()
+        self.client.force_login(self.student)
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_SELF_CANCEL_ENABLED="0")),patch(
+            "billing.square_pilot.api") as api,patch("billing.square_pilot.record") as read:
+            self.client.post(reverse("manage_subscription"),{"action":"cancel","confirm":"on"})
+            read.assert_not_called()
+            api.assert_not_called()
+
+    def test_cancel_pending_refresh_confirms_without_another_post(self):
+        link=self.verified_cancel_link()
+        link.cancel_requested_at=timezone.now()
+        link.save(update_fields=["cancel_requested_at"])
+        self.client.force_login(self.student)
+        scheduled=dict(self.sub(),canceled_date=(self.now+timedelta(days=28)).isoformat())
+        with patch.dict("os.environ",dict(self.env,SQUARE_PRO_SELF_CANCEL_ENABLED="1")),patch(
+            "billing.square_pilot.record",return_value=scheduled) as read,patch("billing.square_pilot.api") as api:
+            for _ in range(2):
+                self.client.post(reverse("manage_subscription"),{"action":"refresh"})
+            read.assert_called_once()
+            api.assert_not_called()
+            link.refresh_from_db()
+            self.assertIsNotNone(link.cancel_effective_on)

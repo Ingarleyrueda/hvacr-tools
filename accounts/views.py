@@ -26,3 +26,9 @@ class SignUpView(CreateView):
         login(self.request, self.object)
         return response
 
+
+
+def public_info(request, page):
+    from django.shortcuts import render
+    from .legal import context
+    return render(request, "legal/" + {"terms":"terms", "privacy":"privacy", "support":"support"}[page] + ".html", context())

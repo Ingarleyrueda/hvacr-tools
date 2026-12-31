@@ -20,8 +20,10 @@ def capacity():
             or not os.getenv("SQUARE_WEBHOOK_SIGNATURE_KEY", "").strip()
             or os.getenv("SQUARE_WEBHOOK_NOTIFICATION_URL") != "https://ignicionhvacr.com/billing/square/webhook/"):
         return 0
-    version = os.getenv("SQUARE_PRO_PUBLIC_TERMS_VERSION", "")
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", version):
+    from accounts import legal, recovery
+    from . import square_cancel
+    if (os.getenv("SQUARE_PRO_PUBLIC_TERMS_VERSION") != legal.LEGAL_VERSION
+            or not legal.approved() or not recovery.ready() or not square_cancel.enabled()):
         return 0
     try:
         cap = int(os.getenv("SQUARE_PRO_PUBLIC_CHECKOUT_CAP", "0"))

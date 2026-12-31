@@ -48,7 +48,9 @@ def api(method, path, payload=None):
     if not configured():
         raise PilotError("El piloto de producción no está configurado o está deshabilitado.")
     read = re.fullmatch(r"/v2/(locations|catalog/object|orders|payments|subscriptions|invoices)/[^/]+", path)
+    cancel = re.fullmatch(r"/v2/subscriptions/[^/]+/cancel", path)
     allowed_path = ((method == "GET" and read) or
+                    (method == "POST" and cancel and os.getenv("SQUARE_PRO_SELF_CANCEL_ENABLED") == "1" and payload is None) or
                     (method == "POST" and path in {"/v2/online-checkout/payment-links", "/v2/subscriptions/search"}))
     if not allowed_path:
         raise PilotError("Operación piloto no permitida.")

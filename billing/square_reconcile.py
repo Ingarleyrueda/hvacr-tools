@@ -132,13 +132,22 @@ def reconcile_event(event_type, object_id):
             or sub.get("location_id") != os.getenv("SQUARE_PRO_LOCATION_ID", "").strip()
             or sub.get("plan_variation_id") != os.getenv("SQUARE_PRO_PLAN_VARIATION_ID", "").strip()):
         return link, set_state(link, Subscription.Status.PAST_DUE)
+    try:
+        cancellation = date.fromisoformat(sub["canceled_date"]) if sub.get("canceled_date") else None
+    except (ValueError, TypeError):
+        raise ReconcileError("Invalid cancellation date") from None
+    cancellation_changed = cancellation != link.cancel_effective_on
+    if cancellation_changed:
+        link.cancel_effective_on = cancellation
+        link.save(update_fields=["cancel_effective_on", "updated_at"])
     if sub.get("status") != "ACTIVE":
-        return link, set_state(link, Subscription.Status.CANCELED if sub.get("status") in
-                               {"CANCELED", "DEACTIVATED", "COMPLETED"} else Subscription.Status.PAST_DUE)
+        changed = set_state(link, Subscription.Status.CANCELED if sub.get("status") in
+                            {"CANCELED", "DEACTIVATED", "COMPLETED"} else Subscription.Status.PAST_DUE)
+        return link, changed or cancellation_changed
     ids = sub.get("invoice_ids")
     period = verified_period(sub)
     if not isinstance(ids, list) or not ids or not isinstance(ids[0], str) or not period:
-        return link, set_state(link, Subscription.Status.PAST_DUE)
+        return link, set_state(link, Subscription.Status.PAST_DUE) or cancellation_changed
     # Square lists the latest invoice first. An older paid invoice cannot unlock a newer unpaid period.
     latest = get_record("invoice", ids[0])
     recipient = latest.get("primary_recipient")
@@ -146,5 +155,5 @@ def reconcile_event(event_type, object_id):
             or latest.get("location_id") != sub.get("location_id")
             or not isinstance(recipient, dict) or recipient.get("customer_id") != link.provider_customer_id
             or not exact_paid(latest) or not period[0] <= timezone.now() < period[1]):
-        return link, set_state(link, Subscription.Status.PAST_DUE)
-    return link, set_state(link, Subscription.Status.ACTIVE, period)
+        return link, set_state(link, Subscription.Status.PAST_DUE) or cancellation_changed
+    return link, set_state(link, Subscription.Status.ACTIVE, period) or cancellation_changed

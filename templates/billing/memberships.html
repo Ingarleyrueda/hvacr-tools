@@ -27,6 +27,7 @@
 <p class="note">Registra tu interés en la modalidad que necesitas. Estas solicitudes son sin cobros, no solicitan tarjeta ni activan automáticamente un acompañamiento.</p>
 {% if program %}<section class="panel"><h2>Tu programa verificado</h2><p>{{ program.get_tier_display }} · {{ program.status_label }}</p><a href="{% url 'academy:list' %}">Solicitar sesión de mi programa</a></section>{% endif %}
 {% if subscription %}<section class="panel"><h2>Tu suscripción existente</h2><p>{{ subscription.plan.name }} · {{ subscription.get_status_display }}</p></section>{% endif %}
+{% if manageable_subscription %}<p><a class="btn secondary" href="{% url 'manage_subscription' %}">Gestionar mi suscripción</a></p>{% endif %}
 {% if interest and interest.status != "withdrawn" %}<section class="panel"><h2>Tu solicitud de información</h2><p>{{ interest.get_tier_display }} · {{ interest.get_status_display }}</p><form method="post">{% csrf_token %}<button class="btn outline small" name="action" value="withdraw">Retirar solicitud</button></form></section>{% endif %}
 <div class="grid membership-grid">
 {% for tier,name,price,features in tiers %}

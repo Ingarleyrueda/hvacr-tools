@@ -75,3 +75,35 @@ cancelación, pruebas de producción controladas y reconciliación periódica.
 - La reactivación de suscripciones antiguas requiere un flujo explícito y no crea
   automáticamente un segundo cobro. No habilitar ventas hasta verificar cancelación
   y renovación completas.
+
+## P0.3–P0.5: condiciones, soporte, recuperación y cancelación
+
+- Términos y privacidad: rutas públicas bajo `/accounts/terminos/` y
+  `/accounts/privacidad/`; versión `ignicion-2026-12-30-v1`, responsable
+  AR Engineering LLC. El texto se marca en revisión hasta aprobarlo.
+  No poner `IGNICION_LEGAL_APPROVED_VERSION` ni `SQUARE_PRO_PUBLIC_TERMS_VERSION`
+  a la versión aprobada antes de revisar contenido y operación.
+- Soporte: `/accounts/soporte/`, contacto aprobado por el propietario. Política:
+  cancelar en cualquier momento; solicitudes de devolución evaluadas caso por caso.
+- Recuperación: `/accounts/recuperar/`, enlaces Django de una hora, host canónico
+  HTTPS, respuesta genérica, límites de 3 por correo y 60 globales por hora.
+  No habilitar el backend de consola. Configurar en Render **sin exponer secretos**:
+  `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`,
+  `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_HOST_USER`,
+  `DJANGO_EMAIL_HOST_PASSWORD`, `DJANGO_DEFAULT_FROM_EMAIL`,
+  `DJANGO_EMAIL_USE_TLS` / `DJANGO_EMAIL_USE_SSL` (exactamente uno),
+  `IGNICION_RESET_EMAIL_ENABLED=1`. Habilitar solo después de verificar el remitente
+  y recibir un mensaje real de prueba. El correo de soporte no equivale a un
+  remitente SMTP autenticado.
+- Gestión de suscripción: `/billing/mi-suscripcion/`. Solo cuenta autenticada
+  con suscripción Square vinculada y verificada. Cancelación programada al final
+  del periodo, confirmación explícita, verificación remota de identificadores.
+  Si la respuesta es ambigua se guarda la solicitud pendiente, sin repetir el POST;
+  consultar estado y escalar a soporte. `SQUARE_PRO_SELF_CANCEL_ENABLED=0` por defecto;
+  no activar hasta prueba de producción controlada y revisión de permisos.
+- La capacidad de checkout público exige cancelación disponible, correo de
+  recuperación configurado y versión legal aprobada, además de los controles
+  anteriores. No cambiar las banderas comerciales durante revisión.
+- Antes de abrir ventas, programar y supervisar la conciliación pendiente,
+  probar renovaciones, impagos, devoluciones y cancelación real controlada,
+  backups restaurables en una base aparte y concurrencia en PostgreSQL.
