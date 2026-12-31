@@ -15,7 +15,11 @@ class SignUpView(CreateView):
         return self.request.GET.get("next") == reverse("lead_profile")
 
     def get_success_url(self):
-        return reverse("lead_profile") if self.from_funnel() else super().get_success_url()
+        if self.from_funnel():
+            return reverse("lead_profile")
+        if self.request.GET.get("next") == reverse("memberships"):
+            return reverse("memberships")
+        return super().get_success_url()
 
     @transaction.atomic
     def form_valid(self, form):
