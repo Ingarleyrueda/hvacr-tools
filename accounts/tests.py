@@ -62,3 +62,40 @@ class RecoveryAndLegalTests(TestCase):
             self.assertTrue(reserve("student@example.com"))
         self.assertFalse(reserve("STUDENT@example.com"))
         self.assertFalse(PasswordResetBucket.objects.filter(key="student@example.com").exists())
+
+
+class TransactionalEmailTests(TestCase):
+    def test_provider_requires_verified_sending_domain(self):
+        from django.test import override_settings
+        from accounts.recovery import ready
+        from accounts.email_backend import SENDER_ADDRESS
+        settings = dict(IGNICION_RESET_EMAIL_ENABLED=True, EMAIL_BACKEND="accounts.email_backend.ResendEmailBackend",
+            IGNICION_RESEND_API_KEY="mock-only", DEFAULT_FROM_EMAIL=f"Ignición <{SENDER_ADDRESS}>")
+        with override_settings(**settings, IGNICION_RESEND_DOMAIN_VERIFIED=False):
+            self.assertFalse(ready())
+        with override_settings(**settings, IGNICION_RESEND_DOMAIN_VERIFIED=True):
+            self.assertTrue(ready())
+
+    def test_provider_reset_payload_and_support_reply_to(self):
+        import json
+        from unittest.mock import patch, MagicMock
+        from django.test import override_settings
+        from accounts.email_backend import SENDER_ADDRESS
+        from accounts.legal import SUPPORT_EMAIL
+        User.objects.create_user("account",email="student@example.com",password="old-safe-password")
+        with override_settings(IGNICION_RESET_EMAIL_ENABLED=True,
+            EMAIL_BACKEND="accounts.email_backend.ResendEmailBackend",
+            IGNICION_RESEND_API_KEY="mock-only", IGNICION_RESEND_DOMAIN_VERIFIED=True,
+            DEFAULT_FROM_EMAIL=f"Ignición <{SENDER_ADDRESS}>"), patch("accounts.email_backend.build_opener") as opener:
+            response=MagicMock()
+            response.read.return_value=b'{"id":"mock-id"}'
+            opener.return_value.open.return_value.__enter__.return_value=response
+            self.assertRedirects(self.client.post(reverse("password_reset"),{"email":"student@example.com"}),
+                reverse("password_reset_done"))
+            request=opener.return_value.open.call_args.args[0]
+            self.assertEqual(request.full_url,"https://api.resend.com/emails")
+            body=json.loads(request.data)
+            self.assertEqual(body["to"],["student@example.com"])
+            self.assertEqual(body["reply_to"],[SUPPORT_EMAIL])
+            self.assertIn("https://ignicionhvacr.com/accounts/recuperar/",body["text"])
+            self.assertNotIn("mock-only",body["text"])

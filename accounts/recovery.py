@@ -15,8 +15,12 @@ from .models import PasswordResetBucket
 
 
 def ready():
-    return (settings.IGNICION_RESET_EMAIL_ENABLED
-            and settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend"
+    if not settings.IGNICION_RESET_EMAIL_ENABLED:
+        return False
+    if settings.EMAIL_BACKEND == "accounts.email_backend.ResendEmailBackend":
+        from .email_backend import configured
+        return configured()
+    return (settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend"
             and bool(settings.EMAIL_HOST and settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD
                      and settings.DEFAULT_FROM_EMAIL) and (settings.EMAIL_USE_TLS != settings.EMAIL_USE_SSL))
 

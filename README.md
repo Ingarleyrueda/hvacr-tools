@@ -107,3 +107,30 @@ cancelación, pruebas de producción controladas y reconciliación periódica.
 - Antes de abrir ventas, programar y supervisar la conciliación pendiente,
   probar renovaciones, impagos, devoluciones y cancelación real controlada,
   backups restaurables en una base aparte y concurrencia en PostgreSQL.
+
+### Recuperación automática sin otra bandeja de soporte (P0)
+
+Soporte sigue a cargo del equipo de AR Engineering LLC por el correo aprobado.
+La integración alternativa de correo transaccional Resend utiliza HTTPS y
+el remitente técnico `notificaciones@cuentas.ignicionhvacr.com` (no requiere
+crear una bandeja para recibir correo). Las respuestas van al correo de soporte.
+Antes de activar:
+
+1. Verificar el subdominio `cuentas.ignicionhvacr.com` con DNS de envío (SPF/DKIM)
+   sin modificar los registros actuales de la web ni habilitar recepción.
+   Desactivar seguimiento de apertura y clicks para seguridad de recuperación.
+2. Crear una clave **sending access** restringida al dominio verificado. Guardarla
+   en Render, no en GitHub, chats ni código.
+3. Configurar `DJANGO_EMAIL_BACKEND=accounts.email_backend.ResendEmailBackend`,
+   `DJANGO_DEFAULT_FROM_EMAIL=Ignición HVAC/R <notificaciones@cuentas.ignicionhvacr.com>`,
+   `IGNICION_RESEND_API_KEY` (secreto), `IGNICION_RESEND_DOMAIN_VERIFIED=1`,
+   `IGNICION_RESET_EMAIL_ENABLED=1`. Solo tras la verificación real del dominio.
+4. Probar recuperación con una cuenta propia no administrativa; comprobar
+   entrega, uso único, expiración y que las respuestas vuelvan al soporte.
+   No habilitar ventas públicas hasta completar esa prueba.
+
+La entrega SMTP existente sigue siendo una alternativa. Ninguna de las dos
+opciones se activa por defecto. No se usa el correo de soporte como credencial.
+La aplicación no imprime identificadores, destinatarios ni enlaces de reset al
+llamar al proveedor. GitHub Actions tiene un flujo aislado con PostgreSQL 18 para
+validar concurrencia; no utiliza secretos ni datos de producción.

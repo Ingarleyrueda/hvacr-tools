@@ -253,7 +253,8 @@ class AssistantWorkspaceTests(TestCase):
         self.assertEqual(AssistantRun.objects.count(), 4)
 
     def test_no_ai_on_sqlite_or_without_optin(self):
-        with patch.dict("os.environ", {"FDLV_AI_ENABLED":"1", "OPENAI_API_KEY":"fictitious", "FDLV_AI_MODEL":"test-model"}):
+        from types import SimpleNamespace
+        with patch("core.assistant.connection", SimpleNamespace(vendor="sqlite")), patch.dict("os.environ", {"FDLV_AI_ENABLED":"1", "OPENAI_API_KEY":"fictitious", "FDLV_AI_MODEL":"test-model"}):
             self.assertFalse(ai_available())
             with patch("core.assistant_views.provider_response") as provider:
                 result = self.post_tool("coach", "team", mode="ai")
