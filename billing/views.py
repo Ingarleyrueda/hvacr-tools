@@ -45,6 +45,8 @@ def memberships(request):
         SquarePilotCheckout.objects.filter(user=request.user).exists()
         or Subscription.objects.filter(user=request.user, provider="square", plan__code=PRO_PLAN_CODE).exists()
     ))
+    guest_cap = public_checkout.capacity() if not request.user.is_authenticated else 0
+    guest_offer = bool(guest_cap and SquarePilotCheckout.objects.filter(commercial_consent_at__isnull=False).count() < guest_cap)
     return render(request, "billing/memberships.html", {
         "tiers": TIERS, "interest": interest, "subscription": subscription,
         "program": program, "booking_url": booking_url() if not program else "",
@@ -54,6 +56,7 @@ def memberships(request):
         "commercial_existing": public_checkout.existing_user(request.user),
         "manageable_subscription": square_cancel.owned(request.user).exists(),
         "commercial_offer": public_checkout.can_buy(request.user),
+        "commercial_guest_offer": guest_offer,
         "pro_price": PRO_PRICE_USD, "pro_monthly_limit": PRO_MONTHLY_AI_LIMIT,
         "pro_daily_limit": PRO_DAILY_AI_LIMIT,
     })

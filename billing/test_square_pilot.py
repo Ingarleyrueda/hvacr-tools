@@ -366,6 +366,21 @@ class SquareProductionPilotTests(TestCase):
             api.assert_called_once()
             self.assertFalse(SquarePilotCheckout.objects.filter(user=other).exists())
 
+    def test_guest_can_discover_public_membership_but_cannot_reserve_without_login(self):
+        self.client.logout()
+        with patch.dict("os.environ", self.public_env()), patch("accounts.recovery.ready", return_value=True), patch(
+                "core.assistant.ai_available", return_value=True), patch(
+                "core.assistant.commercial_ai_limits", return_value=(100,10)), patch("billing.square_pilot.api") as api:
+            response = self.client.get(reverse("memberships"))
+            self.assertContains(response, "Crear cuenta para suscribirme")
+            self.assertContains(response, "Entrar para suscribirme")
+            self.assertNotContains(response, "La compra y renovación automática aún no están habilitadas")
+            self.assertEqual(self.client.post(reverse("square_checkout"), {"action":"start"}).status_code, 302)
+            self.assertFalse(SquarePilotCheckout.objects.exists())
+            self.public_attempt()
+            self.assertNotContains(self.client.get(reverse("memberships")), "Crear cuenta para suscribirme")
+            api.assert_not_called()
+
     def test_public_verification_after_sales_paused_never_exposes_another_account(self):
         from . import public_checkout
         self.public_attempt()
